@@ -17,6 +17,7 @@ public class GroupFragment extends Fragment {
 
     private FragmentGroupBinding binding;
     private GroupViewModel groupViewModel;
+    private String currentGroupId;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
@@ -31,13 +32,22 @@ public class GroupFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        currentGroupId = getArguments() != null ? getArguments().getString("groupId") : null;
+
         groupViewModel.getGroup().observe(getViewLifecycleOwner(), group -> {
             if (group != null) {
-
-                // TODO: podepnij swoje widoki z fragment_group.xml, np.:
                  binding.textGroupName.setText(group.getName());
-                 binding.checkBoxGroupCalendar.setChecked(group.getSelectedForCalendar());
             }
+        });
+
+        groupViewModel.getIsSelectedForCalendar().observe(getViewLifecycleOwner(), isSelected -> {
+            binding.checkBoxGroupCalendar.setOnCheckedChangeListener(null);
+            binding.checkBoxGroupCalendar.setChecked(Boolean.TRUE.equals(isSelected));
+            binding.checkBoxGroupCalendar.setOnCheckedChangeListener((buttonView, checked) -> {
+                if (currentGroupId != null && !currentGroupId.isEmpty()) {
+                    groupViewModel.setGroupSelectedForCalendar(currentGroupId, checked);
+                }
+            });
         });
 
         groupViewModel.getMessage().observe(getViewLifecycleOwner(), message -> {
@@ -46,8 +56,7 @@ public class GroupFragment extends Fragment {
             }
         });
 
-        String groupId = getArguments() != null ? getArguments().getString("groupId") : null;
-        groupViewModel.loadGroup(groupId);
+        groupViewModel.loadGroup(currentGroupId);
     }
 
     @Override

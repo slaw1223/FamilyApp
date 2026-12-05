@@ -5,11 +5,15 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.example.familyapp.data.Group;
+import com.example.familyapp.data.User;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.SetOptions;
 
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 
 public class GroupViewModel extends ViewModel {
@@ -18,6 +22,7 @@ public class GroupViewModel extends ViewModel {
     private final FirebaseFirestore db;
 
     private final MutableLiveData<Group> mGroup = new MutableLiveData<>();
+    private final MutableLiveData<Boolean> mIsSelectedForCalendar = new MutableLiveData<>();
     private final MutableLiveData<String> mMessage = new MutableLiveData<>();
 
     private ListenerRegistration groupListener;
@@ -27,9 +32,13 @@ public class GroupViewModel extends ViewModel {
         db = FirebaseFirestore.getInstance();
         mAuth = FirebaseAuth.getInstance();
     }
-//TODO: zapis zmiany checkboxa grupy i w widoku wszystkich grup i w widoku grupy, wyświetlanie członków grupy, działanie przycisków w widoku grupy
+//TODO: wyświetlanie członków grupy, działanie przycisków w widoku grupy
     public LiveData<Group> getGroup() {
         return mGroup;
+    }
+
+    public LiveData<Boolean> getIsSelectedForCalendar(){
+        return mIsSelectedForCalendar;
     }
 
     public LiveData<String> getMessage() {
@@ -52,6 +61,24 @@ public class GroupViewModel extends ViewModel {
 
         currentGroupId = groupId;
 
+        FirebaseUser firebaseUser = mAuth.getCurrentUser();
+        if (firebaseUser != null){
+            db.collection("users").document(firebaseUser.getUid())
+                    .addSnapshotListener((userSnap, err) -> {
+                        if (err == null && userSnap != null && userSnap.exists()) {
+                            User user = userSnap.toObject(User.class);
+                            boolean selected = true;
+                            if (user != null && user.getGroupSelectedForCalendar() != null) {
+                                Boolean val = user.getGroupSelectedForCalendar().get(groupId);
+                                if (val != null){
+                                    selected = val;
+                                }
+                            }
+                            mIsSelectedForCalendar.setValue(selected);
+                        }
+                    });
+        }
+
         groupListener = db.collection("groups").document(groupId)
                 .addSnapshotListener((snapshot, error) -> {
                     if (error != null) {
@@ -70,11 +97,20 @@ public class GroupViewModel extends ViewModel {
                 });
     }
 
-    public void saveCheckboxChange(){
+    public void setGroupSelectedForCalendar(String groupId, boolean isSelected) {
         FirebaseUser firebaseUser = mAuth.getCurrentUser();
-        if (firebaseUser != null) {
-           // db.collection("users").document(firebaseUser.getUid()).update()
+        if (firebaseUser == null || groupId == null || groupId.isEmpty()){
+            return;
         }
+
+        String userId = firebaseUser.getUid();
+        Map<String, Boolean> singleEntry = Collections.singletonMap(groupId, isSelected);
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("groupSelectedForCalendar", singleEntry);
+
+        db.collection("users").document(userId)
+                .set(updates, SetOptions.merge())
+                .addOnFailureListener(e -> mMessage.setValue("Error updating setting: " + e.getMessage()));
     }
 
     @Override

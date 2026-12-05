@@ -11,9 +11,13 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.SetOptions;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class GroupsViewModel extends ViewModel {
 
@@ -21,6 +25,7 @@ public class GroupsViewModel extends ViewModel {
     private final FirebaseFirestore db;
 
     private final MutableLiveData<List<Group>> mGroupList = new MutableLiveData<>();
+    private final MutableLiveData<Map<String, Boolean>> mCalendarSelection = new MutableLiveData<>();
     private final MutableLiveData<String> mMessage = new MutableLiveData<>();
 
 
@@ -34,6 +39,10 @@ public class GroupsViewModel extends ViewModel {
 
     public LiveData<List<Group>> getGroupList() {
         return mGroupList;
+    }
+
+    public LiveData<Map<String, Boolean>> getCalendarSelection(){
+        return mCalendarSelection;
     }
 
     public LiveData<String> getMessage() {
@@ -54,6 +63,13 @@ public class GroupsViewModel extends ViewModel {
 
                         if (userSnapshot != null && userSnapshot.exists()) {
                             User user = userSnapshot.toObject(User.class);
+
+                            if (user != null) {
+                                Map<String, Boolean> selectionMap = user.getGroupSelectedForCalendar();
+                                mCalendarSelection.setValue(selectionMap != null ? selectionMap : new HashMap<>());
+                            } else {
+                                mCalendarSelection.setValue(new HashMap<>());
+                            }
 
                             if (user != null && user.getGroups() != null && !user.getGroups().isEmpty()){
                                 List<String> groupsIds = user.getGroups();
@@ -99,22 +115,30 @@ public class GroupsViewModel extends ViewModel {
             newGroup.addMember(userUid);
 
              db.collection("groups").document(newId).set(newGroup)
-                     .addOnSuccessListener(aVoid -> {
-                         db.collection("users").document(userUid)
-                                 .update("groups", FieldValue.arrayUnion(newId))
-                                 .addOnSuccessListener(aUserUpdate -> {
-                                     mMessage.setValue("Created and assigned group: " + groupName);
-                                 })
-                                 .addOnFailureListener(eUser -> {
-                                     mMessage.setValue("Error: " +eUser.getMessage());
-                                 });
-                     })
-                     .addOnFailureListener(e -> {
-                         mMessage.setValue("Error saving group: " + e.getMessage());
-                     });
+                     .addOnSuccessListener(aVoid -> db.collection("users").document(userUid)
+                             .update("groups", FieldValue.arrayUnion(newId))
+                             .addOnSuccessListener(aUserUpdate -> mMessage.setValue("Created and assigned group: " + groupName))
+                             .addOnFailureListener(eUser -> mMessage.setValue("Error: " +eUser.getMessage())))
+                     .addOnFailureListener(e -> mMessage.setValue("Error saving group: " + e.getMessage()));
 
         } else {
             mMessage.setValue("Incorrect group name / not logged in");
         }
+    }
+
+    public void setGroupSelectedForCalendar(String groupId, boolean isSelected) {
+        FirebaseUser firebaseUser = mAuth.getCurrentUser();
+        if (firebaseUser == null || groupId == null || groupId.isEmpty()){
+            return;
+        }
+
+        String userId = firebaseUser.getUid();
+        Map<String, Boolean> singleEntry = Collections.singletonMap(groupId, isSelected);
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("groupSelectedForCalendar", singleEntry);
+
+        db.collection("users").document(userId)
+                .set(updates, SetOptions.merge())
+                .addOnFailureListener(e -> mMessage.setValue("Error updating setting: " + e.getMessage()));
     }
 }

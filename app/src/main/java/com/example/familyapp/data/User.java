@@ -1,6 +1,7 @@
 package com.example.familyapp.data;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -75,6 +76,9 @@ public class User {
         this.groupSelectedForCalendar = groupSelectedForCalendar;
     }
     public void setOneGroupSelectedForCalendar(String groupId, Boolean selectedForCalendar){
+        if (this.groupSelectedForCalendar == null) {
+            this.groupSelectedForCalendar = new HashMap<>();
+        }
         this.groupSelectedForCalendar.put(groupId, selectedForCalendar);
     }
 }

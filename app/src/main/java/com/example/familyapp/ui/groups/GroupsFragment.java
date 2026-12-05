@@ -15,10 +15,14 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.example.familyapp.R;
 import com.example.familyapp.databinding.FragmentGroupsBinding;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public class GroupsFragment extends Fragment {
 
     private FragmentGroupsBinding binding;
     private GroupsAdapter groupAdapter;
+    private Map<String, Boolean> currentCalendarSelection = new HashMap<>();
 
     public View onCreateView(@NonNull LayoutInflater inflater,
                              ViewGroup container, Bundle savedInstanceState) {
@@ -30,15 +34,23 @@ public class GroupsFragment extends Fragment {
 
         binding.recyclerViewGroups.setLayoutManager(new LinearLayoutManager(getContext()));
 
+        groupsViewModel.getCalendarSelection().observe(getViewLifecycleOwner(), selection -> {
+            currentCalendarSelection = selection != null ? selection : new HashMap<>();
+            if (groupAdapter != null) {
+                groupAdapter.setCalendarSelection(currentCalendarSelection);
+            }
+        });
+
         groupsViewModel.getGroupList().observe(getViewLifecycleOwner(), groups -> {
-            groupAdapter = new GroupsAdapter(groups, group -> {
-                Bundle args = new Bundle();
-                args.putString("groupId", group.getUid());
+            groupAdapter = new GroupsAdapter(groups, currentCalendarSelection, group -> {
+                        Bundle args = new Bundle();
+                        args.putString("groupId", group.getUid());
 
-                NavHostFragment.findNavController(GroupsFragment.this)
+                        NavHostFragment.findNavController(GroupsFragment.this)
                                 .navigate(R.id.action_navigation_groups_to_navigation_group, args);
-
-            });
+                    },
+                    (group, isSelected) -> groupsViewModel.setGroupSelectedForCalendar(group.getUid(), isSelected)
+            );
             binding.recyclerViewGroups.setAdapter(groupAdapter);
         });
 
