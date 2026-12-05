@@ -1,0 +1,93 @@
+package com.example.familyapp.data;
+
+import java.util.Date;
+
+public class Event {
+    private String uid;
+    private String name;
+    private String content;
+    private Date startingDate;
+    private Date endingDate;
+    private Date creationDate;
+    private boolean completion;
+    private String completedBy;
+    private int points;
+
+    public Event() {}
+
+    public Event(String uid, String name, String content, Date startingDate, Date endingDate, Date creationDate, int points){
+        this.uid = uid;
+        this.name = name;
+        this.content = content;
+        this.startingDate = startingDate;
+        this.endingDate = endingDate;
+        this.creationDate = creationDate;
+        this.completion = false;
+        this.completedBy = null;
+        this.points = points;
+    }
+        //TODO tworzenie grup, zapraszanie użytkowników, UI grup
+        //TODO stworzenie kalendarza dla grupy i możliwość dodawania eventów
+    public String getUid(){
+        return uid;
+    }
+    public void setUid(String uid){
+        this.uid = uid;
+    }
+
+    public String getName(){
+        return name;
+    }
+    public void setName(String name){
+        this.name = name;
+    }
+
+    public String getContent(){
+        return content;
+    }
+    public void setContent(String content){
+        this.content = content;
+    }
+
+    public Date getStartingDate(){
+        return startingDate;
+    }
+    public void setStartingDate(Date startingDate){
+        this.startingDate = startingDate;
+    }
+
+    public Date getEndingDate(){
+        return endingDate;
+    }
+    public void setEndingDate(Date endingDate){
+        this.endingDate = endingDate;
+    }
+
+    public Date getCreationDate(){
+        return creationDate;
+    }
+    public void setCreationDate(Date creationDate){
+        this.creationDate = creationDate;
+    }
+
+    public boolean getCompletion() {
+        return completion;
+    }
+    public void setCompletion(boolean completion) {
+        this.completion = completion;
+    }
+
+    public String getCompletedBy() {
+        return completedBy;
+    }
+    public void setCompletedBy(String completedBy) {
+        this.completedBy = completedBy;
+    }
+
+    public void setPoints(int points) {
+        this.points = points;
+    }
+    public int getPoints() {
+        return points;
+    }
+}
