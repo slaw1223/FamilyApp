@@ -10,10 +10,14 @@ Todo:
 2. 
 
 ===groups===
-1. add group joining sysem
+
+~~1. add group joining system~~
+
 2. 
 
 ===group===
-1. display group members
+
+~~1. display group members~~
+
 2. add button functions
 3. add event creation
