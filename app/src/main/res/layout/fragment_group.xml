@@ -4,6 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layout_marginTop="40dp"
+    android:layout_marginBottom="90dp"
     tools:context=".ui.group.GroupFragment">
 
 
@@ -22,6 +23,13 @@
             android:textSize="30sp"/>
 
         <TextView
+            android:id="@+id/textGroupId"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="placeholder"
+            android:gravity="center_horizontal"/>
+
+        <TextView
             android:id="@+id/textUserPoints"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -38,7 +46,8 @@
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerViewGroupMembers"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            android:layout_height="0dp"
+            android:layout_weight="1"/>
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -55,7 +64,7 @@
                 android:layout_margin="5dp"/>
 
             <Button
-                android:id="@+id/buttonCopyCode"
+                android:id="@+id/buttonCopyGroupId"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -66,6 +75,7 @@
                 android:id="@+id/buttonDeleteGroup"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:visibility="gone"
                 android:layout_weight="1"
                 android:text="delete group"
                 android:layout_margin="5dp" />

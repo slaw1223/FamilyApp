@@ -8,12 +8,17 @@ import com.example.familyapp.data.Group;
 import com.example.familyapp.data.User;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.SetOptions;
+import com.google.firebase.firestore.WriteBatch;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class GroupViewModel extends ViewModel {
@@ -22,19 +27,26 @@ public class GroupViewModel extends ViewModel {
     private final FirebaseFirestore db;
 
     private final MutableLiveData<Group> mGroup = new MutableLiveData<>();
+    private final MutableLiveData<List<User>> mMembers = new MutableLiveData<>();
     private final MutableLiveData<Boolean> mIsSelectedForCalendar = new MutableLiveData<>();
     private final MutableLiveData<String> mMessage = new MutableLiveData<>();
+    private final MutableLiveData<Boolean> mLeftGroup = new MutableLiveData<>();
 
     private ListenerRegistration groupListener;
+    private ListenerRegistration userCalendarListener;
     private String currentGroupId;
 
     public GroupViewModel() {
         db = FirebaseFirestore.getInstance();
         mAuth = FirebaseAuth.getInstance();
     }
-//TODO: wyświetlanie członków grupy, działanie przycisków w widoku grupy
+
     public LiveData<Group> getGroup() {
         return mGroup;
+    }
+
+    public LiveData<List<User>> getMembers() {
+        return mMembers;
     }
 
     public LiveData<Boolean> getIsSelectedForCalendar(){
@@ -49,6 +61,14 @@ public class GroupViewModel extends ViewModel {
         mMessage.setValue(null);
     }
 
+    public LiveData<Boolean> getLeftGroup() {
+        return mLeftGroup;
+    }
+
+    public void clearLeftGroup() {
+        mLeftGroup.setValue(null);
+    }
+
     public void loadGroup(String groupId) {
         if (groupId == null || groupId.trim().isEmpty()) {
             mMessage.setValue("Invalid group id");
@@ -59,15 +79,30 @@ public class GroupViewModel extends ViewModel {
             return;
         }
 
-        if (groupListener != null) {
-            groupListener.remove();
-        }
-
+        detachListeners();
         currentGroupId = groupId;
+
+        groupListener = db.collection("groups").document(groupId)
+                .addSnapshotListener((snapshot, error) -> {
+                    if (error != null) {
+                        mMessage.setValue("Error while getting group: " + error.getMessage());
+                        return;
+                    }
+
+                    if (snapshot != null && snapshot.exists()) {
+                        Group group = snapshot.toObject(Group.class);
+                        if (group != null) {
+                            mGroup.setValue(group);
+                            loadMembers(group.getMembers());
+                        }
+                    } else {
+                        mMessage.setValue("Group not found");
+                    }
+                });
 
         FirebaseUser firebaseUser = mAuth.getCurrentUser();
         if (firebaseUser != null){
-            db.collection("users").document(firebaseUser.getUid())
+            userCalendarListener = db.collection("users").document(firebaseUser.getUid())
                     .addSnapshotListener((userSnap, err) -> {
                         if (err == null && userSnap != null && userSnap.exists()) {
                             User user = userSnap.toObject(User.class);
@@ -82,24 +117,70 @@ public class GroupViewModel extends ViewModel {
                         }
                     });
         }
-
-        groupListener = db.collection("groups").document(groupId)
-                .addSnapshotListener((snapshot, error) -> {
-                    if (error != null) {
-                        mMessage.setValue("Error while getting group: " + error.getMessage());
-                        return;
-                    }
-
-                    if (snapshot != null && snapshot.exists()) {
-                        Group group = snapshot.toObject(Group.class);
-                        if (group != null) {
-                            mGroup.setValue(group);
-                        }
-                    } else {
-                        mMessage.setValue("Group not found");
-                    }
-                });
     }
+
+    private void loadMembers(List<String> memberUids) {
+        if (memberUids == null || memberUids.isEmpty()) {
+            mMembers.setValue(new ArrayList<>());
+            return;
+        }
+        //where in obsługuje tylko 30 itemów
+        List<String> queryIds = memberUids.size() > 30
+                ? memberUids.subList(0,30) : memberUids;
+
+        db.collection("users")
+                .whereIn("uid", queryIds)
+                .get()
+                .addOnSuccessListener(querySnapshot -> {
+                    List<User> fetchedMembers = new ArrayList<>();
+                    for (DocumentSnapshot doc : querySnapshot.getDocuments()) {
+                        User member = doc.toObject(User.class);
+                        if (member != null) {
+                            fetchedMembers.add(member);
+                        }
+                    }
+                    mMembers.setValue(fetchedMembers);
+                })
+                .addOnFailureListener(e ->
+                        mMessage.setValue("Error while getting members: " + e.getMessage()));
+    }
+
+    public void leaveGroup(String groupId) {
+        FirebaseUser firebaseUser = mAuth.getCurrentUser();
+        if (firebaseUser == null || groupId == null || groupId.trim().isEmpty()) {
+            mMessage.setValue("Cannot leave group");
+            return;
+        }
+
+        String cleanGroupId = groupId.trim();
+        String userUid = firebaseUser.getUid();
+
+        Group current = mGroup.getValue();
+        if (current != null && userUid.equals(current.getAdmin())) {
+            mMessage.setValue("Admin cannot leave group (delete group instead)");
+            return;
+        }
+
+        WriteBatch batch = db.batch();
+        batch.update(
+                db.collection("groups").document(cleanGroupId),
+                "members", FieldValue.arrayRemove(userUid)
+        );
+        batch.update(
+                db.collection("users").document(userUid),
+                "groups", FieldValue.arrayRemove(cleanGroupId)
+        );
+
+        batch.commit()
+                .addOnSuccessListener(aVoid -> {
+                    detachListeners();
+                    mMessage.setValue("Left group");
+                    mLeftGroup.setValue(true);
+                })
+                .addOnFailureListener(e ->
+                        mMessage.setValue("Error leaving group: " + e.getMessage()));
+    }
+
 
     public void setGroupSelectedForCalendar(String groupId, boolean isSelected) {
         FirebaseUser firebaseUser = mAuth.getCurrentUser();
@@ -114,7 +195,19 @@ public class GroupViewModel extends ViewModel {
 
         db.collection("users").document(userId)
                 .set(updates, SetOptions.merge())
-                .addOnFailureListener(e -> mMessage.setValue("Error updating setting: " + e.getMessage()));
+                .addOnFailureListener(e ->
+                        mMessage.setValue("Error updating setting: " + e.getMessage()));
+    }
+
+    private void detachListeners() {
+        if (groupListener != null) {
+            groupListener.remove();
+            groupListener = null;
+        }
+        if (userCalendarListener != null) {
+            userCalendarListener.remove();
+            userCalendarListener = null;
+        }
     }
 
     @Override

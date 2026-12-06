@@ -77,7 +77,7 @@ public class GroupsFragment extends Fragment {
 
         binding.fabJoinGroup.setOnClickListener(v -> {
             closeFabMenu();
-            // Todo ekran dołączania do grupy po id grupy
+            showJoinGroupDialog(groupsViewModel);
         });
 
         groupsViewModel.getCreatedGroupId().observe(getViewLifecycleOwner(), newGroupId -> {
@@ -109,6 +109,20 @@ public class GroupsFragment extends Fragment {
                 .setPositiveButton("Create", (dialog, which) -> {
                     String groupName = input.getText().toString().trim();
                     viewModel.createGroup(groupName);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showJoinGroupDialog(GroupsViewModel viewModel) {
+        EditText input = new EditText(requireContext());
+        input.setHint("Group id");
+
+        new AlertDialog.Builder(requireContext())
+                .setView(input)
+                .setPositiveButton("Join", (dialog, which) -> {
+                    String groupId = input.getText().toString().trim();
+                    viewModel.joinGroup(groupId);
                 })
                 .setNegativeButton("Cancel", null)
                 .show();

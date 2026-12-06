@@ -13,6 +13,7 @@ import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.SetOptions;
+import com.google.firebase.firestore.WriteBatch;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -183,6 +184,45 @@ public class GroupsViewModel extends ViewModel {
         } else {
             mMessage.setValue("Incorrect group name / not logged in");
         }
+    }
+
+    public void joinGroup(String groupId) {
+        FirebaseUser firebaseUser = mAuth.getCurrentUser();
+        if (groupId == null || groupId.trim().isEmpty() || firebaseUser == null) {
+            mMessage.setValue("Incorrect group ID / not logged in");
+            return;
+        }
+
+        String trimmedGroupId = groupId.trim();
+        String userUid = firebaseUser.getUid();
+
+        db.collection("groups").document(trimmedGroupId).get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    if (!documentSnapshot.exists()){
+                        mMessage.setValue("Group with this ID does not exist");
+                        return;
+                    }
+
+                    WriteBatch batch = db.batch();
+                    batch.update(
+                            db.collection("groups").document(trimmedGroupId),
+                            "members", FieldValue.arrayUnion(userUid)
+                    );
+                    batch.update(
+                            db.collection("users").document(userUid),
+                            "groups", FieldValue.arrayUnion(trimmedGroupId)
+                    );
+
+                    batch.commit()
+                            .addOnSuccessListener(aVoid -> {
+                                mMessage.setValue("Joined group");
+                                mCreatedGroupId.setValue(trimmedGroupId);
+                            })
+                            .addOnFailureListener(e ->
+                                    mMessage.setValue("Error joining group: " + e.getMessage()));
+                })
+                .addOnFailureListener(e ->
+                        mMessage.setValue("Error checking group: " + e.getMessage()));
     }
 
     public void setGroupSelectedForCalendar(String groupId, boolean isSelected) {

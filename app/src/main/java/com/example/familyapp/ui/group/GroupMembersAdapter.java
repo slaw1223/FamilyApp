@@ -1,0 +1,80 @@
+package com.example.familyapp.ui.group;
+
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.familyapp.R;
+import com.example.familyapp.data.User;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class GroupMembersAdapter extends RecyclerView.Adapter<GroupMembersAdapter.MemberViewHolder> {
+
+    private List<User> members;
+    private String adminUid;
+
+    public GroupMembersAdapter(List<User> members, String adminUid) {
+        this.members = members != null ? members : new ArrayList<>();
+        this.adminUid = adminUid;
+    }
+
+    public void updateMembers(List<User> newMembers, String newAdminUid) {
+        this.members = newMembers != null ? newMembers : new ArrayList<>();
+        if (newAdminUid != null) {
+            this.adminUid = newAdminUid;
+        }
+        notifyDataSetChanged();
+    }
+
+    @NonNull
+    @Override
+    public MemberViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.item_group_member, parent, false);
+        return new MemberViewHolder(view);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull MemberViewHolder holder, int position) {
+        User member = members.get(position);
+
+        String name = (member.getName() != null && !member.getName().trim().isEmpty())
+                ? member.getName().trim()
+                : (member.getEmail() != null ? member.getEmail() : member.getUid());
+
+        if (adminUid != null && adminUid.equals(member.getUid())) {
+            name = name + " (Admin)";
+        }
+
+        holder.textMemberName.setText(name);
+
+        if (member.getEmail() != null && !member.getEmail().trim().isEmpty()) {
+            holder.textMemberEmail.setVisibility(View.VISIBLE);
+            holder.textMemberEmail.setText(member.getEmail());
+        } else {
+            holder.textMemberEmail.setVisibility(View.GONE);
+        }
+    }
+
+    @Override
+    public int getItemCount() {
+        return members.size();
+    }
+
+    public static class MemberViewHolder extends RecyclerView.ViewHolder {
+        TextView textMemberName;
+        TextView textMemberEmail;
+
+        public MemberViewHolder(@NonNull View itemView) {
+            super(itemView);
+            textMemberName = itemView.findViewById(R.id.textMemberName);
+            textMemberEmail = itemView.findViewById(R.id.textMemberEmail);
+        }
+    }
+}

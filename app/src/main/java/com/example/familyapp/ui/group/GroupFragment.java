@@ -1,5 +1,9 @@
 package com.example.familyapp.ui.group;
 
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -10,14 +14,22 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.example.familyapp.data.User;
 import com.example.familyapp.databinding.FragmentGroupBinding;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class GroupFragment extends Fragment {
 
     private FragmentGroupBinding binding;
     private GroupViewModel groupViewModel;
+    private GroupMembersAdapter membersAdapter;
     private String currentGroupId;
+    private String currentAdminUid;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
@@ -34,11 +46,28 @@ public class GroupFragment extends Fragment {
 
         currentGroupId = getArguments() != null ? getArguments().getString("groupId") : null;
 
+        binding.recyclerViewGroupMembers.setLayoutManager(new LinearLayoutManager(requireContext()));
+        membersAdapter = new GroupMembersAdapter(new ArrayList<>(), null);
+        binding.recyclerViewGroupMembers.setAdapter(membersAdapter);
+
+        binding.textGroupId.setText(currentGroupId != null ? "ID: " + currentGroupId : "");
+        binding.buttonCopyGroupId.setOnClickListener(v -> copyGroupIdToClipboard());
+
         groupViewModel.getGroup().observe(getViewLifecycleOwner(), group -> {
             if (group != null) {
-                 binding.textGroupName.setText(group.getName());
+                binding.textGroupName.setText(group.getName());
+                currentAdminUid = group.getAdmin();
+                if (group.getUid() != null) {
+                    currentGroupId = group.getUid();
+                    binding.textGroupId.setText("ID: " + currentGroupId);
+                }
+                if (membersAdapter != null && groupViewModel.getMembers().getValue() != null) {
+                    membersAdapter.updateMembers(groupViewModel.getMembers().getValue(), currentAdminUid);
+                }
             }
         });
+
+        groupViewModel.getMembers().observe(getViewLifecycleOwner(), this::renderMembersList);
 
         groupViewModel.getIsSelectedForCalendar().observe(getViewLifecycleOwner(), isSelected -> {
             binding.checkBoxGroupCalendar.setOnCheckedChangeListener(null);
@@ -58,6 +87,46 @@ public class GroupFragment extends Fragment {
         });
 
         groupViewModel.loadGroup(currentGroupId);
+
+        binding.buttonLeaveGroup.setOnClickListener(v -> {
+            if (currentGroupId == null || currentGroupId.trim().isEmpty()) {
+                return;
+            }
+            new AlertDialog.Builder(requireContext())
+                    .setTitle("Leave group")
+                    .setMessage("Are you sure you want to leave this group?")
+                    .setPositiveButton("Leave", (dialog, which) -> groupViewModel.leaveGroup(currentGroupId))
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        });
+
+        groupViewModel.getLeftGroup().observe(getViewLifecycleOwner(), left -> {
+            if (Boolean.TRUE.equals(left)) {
+                groupViewModel.clearLeftGroup();
+                NavHostFragment.findNavController(GroupFragment.this).popBackStack();
+            }
+        });
+    }
+
+    private void renderMembersList(List<User> members) {
+        if (membersAdapter != null) {
+            membersAdapter.updateMembers(members, currentAdminUid);
+        }
+    }
+
+    private void copyGroupIdToClipboard() {
+        if (currentGroupId == null || currentGroupId.trim().isEmpty()) {
+            Toast.makeText(requireContext(), "No group ID to copy", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        ClipboardManager clipboard =
+                (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard != null) {
+            ClipData clip = ClipData.newPlainText("Group ID", currentGroupId);
+            clipboard.setPrimaryClip(clip);
+            Toast.makeText(requireContext(), "Group ID copied", Toast.LENGTH_SHORT).show();
+        }
     }
 
     @Override
