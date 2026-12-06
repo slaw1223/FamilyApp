@@ -83,6 +83,7 @@ public class UserFragment extends Fragment {
             if (message != null && !message.isEmpty()) {
                 Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
                 checkInitialState();
+                userViewModel.clearMessage();
             }
         });
 

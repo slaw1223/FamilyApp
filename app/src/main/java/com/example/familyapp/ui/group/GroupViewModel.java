@@ -45,6 +45,10 @@ public class GroupViewModel extends ViewModel {
         return mMessage;
     }
 
+    public void clearMessage(){
+        mMessage.setValue(null);
+    }
+
     public void loadGroup(String groupId) {
         if (groupId == null || groupId.trim().isEmpty()) {
             mMessage.setValue("Invalid group id");

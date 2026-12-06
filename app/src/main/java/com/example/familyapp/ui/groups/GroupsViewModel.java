@@ -11,6 +11,7 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.SetOptions;
 
 import java.util.ArrayList;
@@ -26,15 +27,20 @@ public class GroupsViewModel extends ViewModel {
 
     private final MutableLiveData<List<Group>> mGroupList = new MutableLiveData<>();
     private final MutableLiveData<Map<String, Boolean>> mCalendarSelection = new MutableLiveData<>();
+    private final MutableLiveData<String> mCreatedGroupId = new MutableLiveData<>();
+
     private final MutableLiveData<String> mMessage = new MutableLiveData<>();
 
+    private FirebaseAuth.AuthStateListener authStateListener;
+    private ListenerRegistration userListener;
+    private ListenerRegistration groupsListener;
+    private String currentLoadedUid;
 
     public GroupsViewModel() {
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
 
-
-        loadUserGroups();
+        setupAuthListener();
     }
 
     public LiveData<List<Group>> getGroupList() {
@@ -45,61 +51,111 @@ public class GroupsViewModel extends ViewModel {
         return mCalendarSelection;
     }
 
+    public LiveData<String> getCreatedGroupId(){
+        return mCreatedGroupId;
+    }
+
+    public void clearCreatedGroupId(){
+        mCreatedGroupId.setValue(null);
+    }
+
     public LiveData<String> getMessage() {
         return mMessage;
     }
 
-    private void loadUserGroups() {
-        FirebaseUser firebaseUser = mAuth.getCurrentUser();
-        if (firebaseUser != null) {
-            String currentUserUid = firebaseUser.getUid();
+    public void clearMessage(){
+        mMessage.setValue(null);
+    }
 
-            db.collection("users").document(currentUserUid)
-                    .addSnapshotListener((userSnapshot, userError) -> {
-                        if (userError != null){
-                            mMessage.setValue("Error while getting user: " + userError.getMessage());
-                            return;
-                        }
+    private void setupAuthListener() {
+        authStateListener = firebaseAuth -> {
+            FirebaseUser user = firebaseAuth.getCurrentUser();
+            if (user == null) {
+                currentLoadedUid = null;
+                detachFirestoreListeners();
+                mGroupList.setValue(new ArrayList<>());
+                mCalendarSelection.setValue(new HashMap<>());
+            } else if (!user.getUid().equals(currentLoadedUid)) {
+                currentLoadedUid = user.getUid();
+                loadUserGroups(currentLoadedUid);
+            }
+        };
+        mAuth.addAuthStateListener(authStateListener);
+    }
 
-                        if (userSnapshot != null && userSnapshot.exists()) {
-                            User user = userSnapshot.toObject(User.class);
-
-                            if (user != null) {
-                                Map<String, Boolean> selectionMap = user.getGroupSelectedForCalendar();
-                                mCalendarSelection.setValue(selectionMap != null ? selectionMap : new HashMap<>());
-                            } else {
-                                mCalendarSelection.setValue(new HashMap<>());
-                            }
-
-                            if (user != null && user.getGroups() != null && !user.getGroups().isEmpty()){
-                                List<String> groupsIds = user.getGroups();
-
-                                db.collection("groups")
-                                        .whereIn("uid", groupsIds)
-                                        .addSnapshotListener((groupSnapshot, groupError) -> {
-                                            if (groupError != null) {
-                                                mMessage.setValue("Error while getting group: " + groupError.getMessage());
-                                                return;
-                                            }
-
-                                            if (groupSnapshot != null){
-                                                List<Group> fetchedList = new ArrayList<>();
-                                                for (DocumentSnapshot doc : groupSnapshot.getDocuments()) {
-                                                    Group group = doc.toObject(Group.class);
-                                                    if (group != null) {
-                                                        fetchedList.add(group);
-                                                    }
-                                                }
-                                                mGroupList.setValue(fetchedList);
-                                            }
-                                        });
-                            } else {
-                                mGroupList.setValue(new ArrayList<>());
-                            }
-                        }
-                    });
-
+    private void detachFirestoreListeners() {
+        if (userListener != null) {
+            userListener.remove();
+            userListener = null;
         }
+        if (groupsListener != null) {
+            groupsListener.remove();
+            groupsListener = null;
+        }
+    }
+
+    private void loadUserGroups(String currentUserUid) {
+        detachFirestoreListeners();
+
+        userListener = db.collection("users").document(currentUserUid)
+                .addSnapshotListener((userSnapshot, userError) -> {
+                    if (userError != null) {
+                        mMessage.setValue("Error while getting user: " + userError.getMessage());
+                        return;
+                    }
+
+                    if (userSnapshot != null && userSnapshot.exists()) {
+                        User user = userSnapshot.toObject(User.class);
+
+                        if (user != null) {
+                            Map<String, Boolean> selectionMap = user.getGroupSelectedForCalendar();
+                            mCalendarSelection.setValue(selectionMap != null ? selectionMap : new HashMap<>());
+                        } else {
+                            mCalendarSelection.setValue(new HashMap<>());
+                        }
+
+                        if (user != null && user.getGroups() != null && !user.getGroups().isEmpty()) {
+                            List<String> groupsIds = user.getGroups();
+
+                            if (groupsListener != null) {
+                                groupsListener.remove();
+                            }
+
+                            groupsListener = db.collection("groups")
+                                    .whereIn("uid", groupsIds)
+                                    .addSnapshotListener((groupSnapshot, groupError) -> {
+                                        if (groupError != null) {
+                                            mMessage.setValue("Error while getting group: " + groupError.getMessage());
+                                            return;
+                                        }
+
+                                        if (groupSnapshot != null) {
+                                            List<Group> fetchedList = new ArrayList<>();
+                                            for (DocumentSnapshot doc : groupSnapshot.getDocuments()) {
+                                                Group group = doc.toObject(Group.class);
+                                                if (group != null) {
+                                                    fetchedList.add(group);
+                                                }
+                                            }
+                                            mGroupList.setValue(fetchedList);
+                                        }
+                                    });
+                        } else {
+                            if (groupsListener != null) {
+                                groupsListener.remove();
+                                groupsListener = null;
+                            }
+                            mGroupList.setValue(new ArrayList<>());
+                        }
+                    } else {
+                        if (groupsListener != null) {
+                            groupsListener.remove();
+                            groupsListener = null;
+                        }
+                        mGroupList.setValue(new ArrayList<>());
+                        mCalendarSelection.setValue(new HashMap<>());
+                    }
+                });
     }
 
     public void createGroup(String groupName) {
@@ -117,7 +173,10 @@ public class GroupsViewModel extends ViewModel {
              db.collection("groups").document(newId).set(newGroup)
                      .addOnSuccessListener(aVoid -> db.collection("users").document(userUid)
                              .update("groups", FieldValue.arrayUnion(newId))
-                             .addOnSuccessListener(aUserUpdate -> mMessage.setValue("Created and assigned group: " + groupName))
+                             .addOnSuccessListener(aUserUpdate -> {
+                                 mMessage.setValue("Created and assigned group: " + groupName);
+                                 mCreatedGroupId.setValue(newId);
+                             })
                              .addOnFailureListener(eUser -> mMessage.setValue("Error: " +eUser.getMessage())))
                      .addOnFailureListener(e -> mMessage.setValue("Error saving group: " + e.getMessage()));
 
@@ -140,5 +199,14 @@ public class GroupsViewModel extends ViewModel {
         db.collection("users").document(userId)
                 .set(updates, SetOptions.merge())
                 .addOnFailureListener(e -> mMessage.setValue("Error updating setting: " + e.getMessage()));
+    }
+
+    @Override
+    protected void onCleared() {
+        super.onCleared();
+        if (authStateListener != null) {
+            mAuth.removeAuthStateListener(authStateListener);
+        }
+        detachFirestoreListeners();
     }
 }

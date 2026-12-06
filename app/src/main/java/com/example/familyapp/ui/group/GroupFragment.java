@@ -53,6 +53,7 @@ public class GroupFragment extends Fragment {
         groupViewModel.getMessage().observe(getViewLifecycleOwner(), message -> {
             if (message != null && !message.isEmpty()) {
                 Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                groupViewModel.clearMessage();
             }
         });
 

@@ -1,9 +1,11 @@
 package com.example.familyapp.ui.groups;
 
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -57,16 +59,59 @@ public class GroupsFragment extends Fragment {
         groupsViewModel.getMessage().observe(getViewLifecycleOwner(), message -> {
             if (message != null && !message.isEmpty()) {
                 Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                groupsViewModel.clearMessage();
             }
         });
 
-        binding.buttonCreateGroup.setOnClickListener(v -> {
-            String groupName = binding.editTextGroupName.getText().toString();
-            groupsViewModel.createGroup(groupName);
-            binding.editTextGroupName.setText("");
+
+        binding.floatingActionButton.setOnClickListener(v -> {
+            boolean isOpen = binding.fabMenuContainer.getVisibility() == View.VISIBLE;
+            binding.fabMenuContainer.setVisibility(isOpen ? View.GONE : View.VISIBLE);
+            binding.floatingActionButton.setRotation(isOpen ? 0f : 45f);
+        });
+
+        binding.fabCreateGroup.setOnClickListener(v -> {
+            closeFabMenu();
+            showCreateGroupDialog(groupsViewModel);
+        });
+
+        binding.fabJoinGroup.setOnClickListener(v -> {
+            closeFabMenu();
+            // Todo ekran dołączania do grupy po id grupy
+        });
+
+        groupsViewModel.getCreatedGroupId().observe(getViewLifecycleOwner(), newGroupId -> {
+            if (newGroupId != null && !newGroupId.isEmpty()) {
+                Bundle args = new Bundle();
+                args.putString("groupId", newGroupId);
+
+                groupsViewModel.clearCreatedGroupId();
+                NavHostFragment.findNavController(GroupsFragment.this)
+                        .navigate(R.id.action_navigation_groups_to_navigation_group, args);
+            }
         });
 
         return root;
+    }
+
+    private void closeFabMenu() {
+        binding.fabMenuContainer.setVisibility(View.GONE);
+        binding.floatingActionButton.setRotation(0f);
+    }
+
+    private void showCreateGroupDialog(GroupsViewModel viewModel) {
+        EditText input = new EditText(requireContext());
+        input.setHint("Group name");
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Create group")
+                .setView(input)
+                .setPositiveButton("Create", (dialog, which) -> {
+                    String groupName = input.getText().toString().trim();
+                    viewModel.createGroup(groupName);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     @Override
