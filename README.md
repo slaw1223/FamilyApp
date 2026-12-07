@@ -4,6 +4,7 @@ Todo:
 
 ===home===
 1. add calendar
+2. colors for diffrent events (saved to db)
 
 ===user===
 1. display user name in logged in screen
