@@ -13,21 +13,28 @@ import com.example.familyapp.data.User;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class GroupMembersAdapter extends RecyclerView.Adapter<GroupMembersAdapter.MemberViewHolder> {
 
     private List<User> members;
     private String adminUid;
 
-    public GroupMembersAdapter(List<User> members, String adminUid) {
+    private String groupId;
+
+    public GroupMembersAdapter(List<User> members, String adminUid, String groupId) {
         this.members = members != null ? members : new ArrayList<>();
         this.adminUid = adminUid;
+        this.groupId = groupId;
     }
 
-    public void updateMembers(List<User> newMembers, String newAdminUid) {
+    public void updateMembers(List<User> newMembers, String newAdminUid, String newGroupId) {
         this.members = newMembers != null ? newMembers : new ArrayList<>();
         if (newAdminUid != null) {
             this.adminUid = newAdminUid;
+        }
+        if (newGroupId != null) {
+            this.groupId = newGroupId;
         }
         notifyDataSetChanged();
     }
@@ -60,6 +67,18 @@ public class GroupMembersAdapter extends RecyclerView.Adapter<GroupMembersAdapte
         } else {
             holder.textMemberEmail.setVisibility(View.GONE);
         }
+
+        int points = 0;
+        Map<String, Integer> pointsMap = member.getPoints();
+        if (pointsMap != null && groupId != null) {
+            Integer memberPoints = pointsMap.get(groupId);
+            if (memberPoints != null) {
+                points = memberPoints;
+            }
+        }
+
+        holder.textMemberPoints.setText(points + "");
+
     }
 
     @Override
@@ -70,11 +89,13 @@ public class GroupMembersAdapter extends RecyclerView.Adapter<GroupMembersAdapte
     public static class MemberViewHolder extends RecyclerView.ViewHolder {
         TextView textMemberName;
         TextView textMemberEmail;
+        TextView textMemberPoints;
 
         public MemberViewHolder(@NonNull View itemView) {
             super(itemView);
             textMemberName = itemView.findViewById(R.id.textMemberName);
             textMemberEmail = itemView.findViewById(R.id.textMemberEmail);
+            textMemberPoints = itemView.findViewById(R.id.textMemberPoints);
         }
     }
 }

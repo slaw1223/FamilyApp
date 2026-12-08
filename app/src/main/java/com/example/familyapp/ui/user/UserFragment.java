@@ -20,11 +20,11 @@ import com.google.firebase.auth.FirebaseUser;
 public class UserFragment extends Fragment {
 
     private FragmentUserBinding binding;
+    private UserViewModel userViewModel;
 
     public View onCreateView(@NonNull LayoutInflater inflater,
                              ViewGroup container, Bundle savedInstanceState) {
-        UserViewModel userViewModel =
-                new ViewModelProvider(this).get(UserViewModel.class);
+        userViewModel = new ViewModelProvider(this).get(UserViewModel.class);
 
         binding = FragmentUserBinding.inflate(inflater, container, false);
         View root = binding.getRoot();
@@ -127,8 +127,12 @@ public class UserFragment extends Fragment {
         binding.layoutLoggedIn.setVisibility(View.VISIBLE);
         binding.layoutResetPassword.setVisibility(View.GONE);
 
-        binding.textUserName.setText("Logged in as: " + currentUser.getDisplayName());
-        //todo wyświetlanie nazwy użytkownika 
+        String currentName = userViewModel.getLoggedInUserName().getValue();
+        if (currentName != null && !currentName.trim().isEmpty()) {
+            binding.textUserName.setText("Logged in as: " + currentName);
+        } else {
+            binding.textUserName.setText("Logged in");
+        }
         binding.textUserEmail.setText(currentUser.getEmail());
     }
 

@@ -47,7 +47,7 @@ public class GroupFragment extends Fragment {
         currentGroupId = getArguments() != null ? getArguments().getString("groupId") : null;
 
         binding.recyclerViewGroupMembers.setLayoutManager(new LinearLayoutManager(requireContext()));
-        membersAdapter = new GroupMembersAdapter(new ArrayList<>(), null);
+        membersAdapter = new GroupMembersAdapter(new ArrayList<>(), null, currentGroupId);
         binding.recyclerViewGroupMembers.setAdapter(membersAdapter);
 
         binding.textGroupId.setText(currentGroupId != null ? "ID: " + currentGroupId : "");
@@ -62,8 +62,12 @@ public class GroupFragment extends Fragment {
                     binding.textGroupId.setText("ID: " + currentGroupId);
                 }
                 if (membersAdapter != null && groupViewModel.getMembers().getValue() != null) {
-                    membersAdapter.updateMembers(groupViewModel.getMembers().getValue(), currentAdminUid);
+                    membersAdapter.updateMembers(groupViewModel.getMembers().getValue(), currentAdminUid, currentGroupId);
                 }
+                String currentUserUid = com.google.firebase.auth.FirebaseAuth.getInstance().getUid();
+                boolean isAdmin = currentUserUid != null && currentUserUid.equals(currentAdminUid);
+                binding.buttonDeleteGroup.setVisibility(isAdmin ? View.VISIBLE : View.GONE);
+                binding.buttonLeaveGroup.setVisibility(isAdmin ? View.GONE : View.VISIBLE);
             }
         });
 
@@ -106,11 +110,24 @@ public class GroupFragment extends Fragment {
                 NavHostFragment.findNavController(GroupFragment.this).popBackStack();
             }
         });
+
+
+        binding.buttonDeleteGroup.setOnClickListener(v -> {
+            if (currentGroupId == null || currentGroupId.trim().isEmpty()) {
+                return;
+            }
+            new AlertDialog.Builder(requireContext())
+                    .setTitle("Delete group")
+                    .setMessage("Are you sure you want to delete this group?")
+                    .setPositiveButton("Delete", ((dialog, which) -> groupViewModel.deleteGroup(currentGroupId)))
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        });
     }
 
     private void renderMembersList(List<User> members) {
         if (membersAdapter != null) {
-            membersAdapter.updateMembers(members, currentAdminUid);
+            membersAdapter.updateMembers(members, currentAdminUid, currentGroupId);
         }
     }
 

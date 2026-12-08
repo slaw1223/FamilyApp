@@ -95,9 +95,9 @@ public class GroupViewModel extends ViewModel {
                             mGroup.setValue(group);
                             loadMembers(group.getMembers());
                         }
-                    } else {
-                        mMessage.setValue("Group not found");
-                    }
+                    } //else {
+                        //mMessage.setValue("Group not found");
+                    //}
                 });
 
         FirebaseUser firebaseUser = mAuth.getCurrentUser();
@@ -152,7 +152,7 @@ public class GroupViewModel extends ViewModel {
             return;
         }
 
-        String cleanGroupId = groupId.trim();
+        String trimmedGroupId = groupId.trim();
         String userUid = firebaseUser.getUid();
 
         Group current = mGroup.getValue();
@@ -163,12 +163,12 @@ public class GroupViewModel extends ViewModel {
 
         WriteBatch batch = db.batch();
         batch.update(
-                db.collection("groups").document(cleanGroupId),
+                db.collection("groups").document(trimmedGroupId),
                 "members", FieldValue.arrayRemove(userUid)
         );
         batch.update(
                 db.collection("users").document(userUid),
-                "groups", FieldValue.arrayRemove(cleanGroupId)
+                "groups", FieldValue.arrayRemove(trimmedGroupId)
         );
 
         batch.commit()
@@ -181,6 +181,56 @@ public class GroupViewModel extends ViewModel {
                         mMessage.setValue("Error leaving group: " + e.getMessage()));
     }
 
+    public void deleteGroup(String groupId) {
+        FirebaseUser firebaseUser = mAuth.getCurrentUser();
+        if (firebaseUser == null || groupId == null || groupId.trim().isEmpty()) {
+            mMessage.setValue("Cannot delete group");
+            return;
+        }
+        
+        String trimmedGroupId = groupId.trim();
+        String userUid = firebaseUser.getUid();
+
+        Group currentGroup = mGroup.getValue();
+        if (currentGroup == null) {
+            mMessage.setValue("Group data not loaded");
+            return;
+        }
+
+        if (currentGroup.getAdmin() == null || !userUid.equals(currentGroup.getAdmin())) {
+            mMessage.setValue("Only group admin can delete this group");
+            return;
+        }
+
+        WriteBatch batch = db.batch();
+        batch.delete(db.collection("groups").document(trimmedGroupId));
+
+        List<String> memberUids = currentGroup.getMembers();
+        if (memberUids != null && !memberUids.isEmpty()) {
+            for (String memberUid : memberUids) {
+                if (memberUid != null && !memberUid.trim().isEmpty()) {
+                    batch.update(
+                            db.collection("users").document(memberUid),
+                            "groups", FieldValue.arrayRemove(trimmedGroupId)
+                    );
+                }
+            }
+        } else {
+            batch.update(
+                    db.collection("users").document(userUid),
+                    "groups", FieldValue.arrayRemove(trimmedGroupId)
+            );
+        }
+
+        batch.commit()
+                .addOnSuccessListener(aVoid -> {
+                    detachListeners();
+                    mMessage.setValue("Group deleted");
+                    mLeftGroup.setValue(true);
+                })
+                .addOnFailureListener(e ->
+                        mMessage.setValue("Error deleting group" + e.getMessage()));
+    }
 
     public void setGroupSelectedForCalendar(String groupId, boolean isSelected) {
         FirebaseUser firebaseUser = mAuth.getCurrentUser();
@@ -215,6 +265,9 @@ public class GroupViewModel extends ViewModel {
         super.onCleared();
         if (groupListener != null) {
             groupListener.remove();
+        }
+        if (userCalendarListener != null) {
+            userCalendarListener.remove();
         }
     }
 }
