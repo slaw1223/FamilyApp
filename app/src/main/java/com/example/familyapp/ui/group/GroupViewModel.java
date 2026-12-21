@@ -211,14 +211,16 @@ public class GroupViewModel extends ViewModel {
                 if (memberUid != null && !memberUid.trim().isEmpty()) {
                     batch.update(
                             db.collection("users").document(memberUid),
-                            "groups", FieldValue.arrayRemove(trimmedGroupId)
+                            "groups", FieldValue.arrayRemove(trimmedGroupId),
+                         "groupSelectedForCalendar." + trimmedGroupId, FieldValue.delete()
                     );
                 }
             }
         } else {
             batch.update(
                     db.collection("users").document(userUid),
-                    "groups", FieldValue.arrayRemove(trimmedGroupId)
+                    "groups", FieldValue.arrayRemove(trimmedGroupId),
+                    "groupSelectedForCalendar." + trimmedGroupId, FieldValue.delete()
             );
         }
 
@@ -229,7 +231,7 @@ public class GroupViewModel extends ViewModel {
                     mLeftGroup.setValue(true);
                 })
                 .addOnFailureListener(e ->
-                        mMessage.setValue("Error deleting group" + e.getMessage()));
+                        mMessage.setValue("Error deleting group: " + e.getMessage()));
     }
 
     public void setGroupSelectedForCalendar(String groupId, boolean isSelected) {

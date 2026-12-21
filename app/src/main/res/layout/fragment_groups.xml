@@ -5,7 +5,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     tools:context=".ui.groups.GroupsFragment"
-    android:layout_marginTop="40dp"
     android:padding="10dp">
 
     <LinearLayout
@@ -26,7 +25,6 @@
         </androidx.recyclerview.widget.RecyclerView>
 
         <!--TODO Przyciski odznacz wszystko / zaznacz wszystko-->
-        <!-- Todo przerobić wygląd dodawania grup (używając floating action button?)-->
 
 
     </LinearLayout>
@@ -65,7 +63,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="12dp"
-        android:layout_marginBottom="112dp"
+        android:layout_marginBottom="12dp"
         android:clickable="true"
         android:contentDescription="Group actions"
         android:focusable="true"
