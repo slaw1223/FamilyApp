@@ -17,6 +17,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.example.familyapp.R;
 import com.example.familyapp.data.User;
 import com.example.familyapp.databinding.FragmentGroupBinding;
 
@@ -51,7 +52,6 @@ public class GroupFragment extends Fragment {
         binding.recyclerViewGroupMembers.setAdapter(membersAdapter);
 
         binding.textGroupId.setText(currentGroupId != null ? "ID: " + currentGroupId : "");
-        binding.buttonCopyGroupId.setOnClickListener(v -> copyGroupIdToClipboard());
 
         groupViewModel.getGroup().observe(getViewLifecycleOwner(), group -> {
             if (group != null) {
@@ -66,8 +66,8 @@ public class GroupFragment extends Fragment {
                 }
                 String currentUserUid = com.google.firebase.auth.FirebaseAuth.getInstance().getUid();
                 boolean isAdmin = currentUserUid != null && currentUserUid.equals(currentAdminUid);
-                binding.buttonDeleteGroup.setVisibility(isAdmin ? View.VISIBLE : View.GONE);
-                binding.buttonLeaveGroup.setVisibility(isAdmin ? View.GONE : View.VISIBLE);
+                binding.fabDeleteGroup.setVisibility(isAdmin ? View.VISIBLE : View.GONE);
+                binding.fabLeaveGroup.setVisibility(isAdmin ? View.GONE : View.VISIBLE);
             }
         });
 
@@ -92,7 +92,26 @@ public class GroupFragment extends Fragment {
 
         groupViewModel.loadGroup(currentGroupId);
 
-        binding.buttonLeaveGroup.setOnClickListener(v -> {
+        binding.floatingActionButton.setOnClickListener(v -> {
+            boolean isOpen = binding.fabMenuContainer.getVisibility() == View.VISIBLE;
+            binding.fabMenuContainer.setVisibility(isOpen ? View.GONE : View.VISIBLE);
+            binding.floatingActionButton.setRotation(isOpen ? 0f : 45f);
+        });
+
+        binding.fabCreateEvent.setOnClickListener(v -> {
+            closeFabMenu();
+            Bundle args = new Bundle();
+            args.putString("groupId", currentGroupId);
+            NavHostFragment.findNavController(GroupFragment.this)
+                    .navigate(R.id.action_navigation_group_to_navigation_event_creation, args);
+        });
+
+        binding.fabCopyGroupCode.setOnClickListener(v -> {
+            closeFabMenu();
+            copyGroupIdToClipboard();
+        });
+
+        binding.fabLeaveGroup.setOnClickListener(v -> {
             if (currentGroupId == null || currentGroupId.trim().isEmpty()) {
                 return;
             }
@@ -103,7 +122,6 @@ public class GroupFragment extends Fragment {
                     .setNegativeButton("Cancel", null)
                     .show();
         });
-
         groupViewModel.getLeftGroup().observe(getViewLifecycleOwner(), left -> {
             if (Boolean.TRUE.equals(left)) {
                 groupViewModel.clearLeftGroup();
@@ -111,8 +129,7 @@ public class GroupFragment extends Fragment {
             }
         });
 
-
-        binding.buttonDeleteGroup.setOnClickListener(v -> {
+        binding.fabDeleteGroup.setOnClickListener(v -> {
             if (currentGroupId == null || currentGroupId.trim().isEmpty()) {
                 return;
             }
@@ -123,6 +140,11 @@ public class GroupFragment extends Fragment {
                     .setNegativeButton("Cancel", null)
                     .show();
         });
+    }
+
+    private void closeFabMenu() {
+        binding.fabMenuContainer.setVisibility(View.GONE);
+        binding.floatingActionButton.setRotation(0f);
     }
 
     private void renderMembersList(List<User> members) {

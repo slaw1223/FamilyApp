@@ -123,7 +123,7 @@ public class GroupsViewModel extends ViewModel {
                             }
 
                             groupsListener = db.collection("groups")
-                                    .whereIn("uid", groupsIds)
+                                    .whereArrayContains("members", currentUserUid)
                                     .addSnapshotListener((groupSnapshot, groupError) -> {
                                         if (groupError != null) {
                                             mMessage.setValue("Error while getting group: " + groupError.getMessage());

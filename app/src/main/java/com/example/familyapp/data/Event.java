@@ -9,25 +9,27 @@ public class Event {
     private Date startingDate;
     private Date endingDate;
     private Date creationDate;
+    private String createdBy;
     private boolean completion;
     private String completedBy;
     private int points;
+    private String groupId;
 
     public Event() {}
 
-    public Event(String uid, String name, String content, Date startingDate, Date endingDate, Date creationDate, int points){
+    public Event(String uid, String name, String content, Date startingDate, Date endingDate, Date creationDate, String createdBy, int points, String groupId){
         this.uid = uid;
         this.name = name;
         this.content = content;
         this.startingDate = startingDate;
         this.endingDate = endingDate;
         this.creationDate = creationDate;
+        this.createdBy = createdBy;
         this.completion = false;
         this.completedBy = null;
         this.points = points;
+        this.groupId = groupId;
     }
-        //TODO tworzenie grup, zapraszanie użytkowników, UI grup
-        //TODO stworzenie kalendarza dla grupy i możliwość dodawania eventów
     public String getUid(){
         return uid;
     }
@@ -70,7 +72,14 @@ public class Event {
         this.creationDate = creationDate;
     }
 
-    public boolean getCompletion() {
+    public String getCreatedBy() {
+        return createdBy;
+    }
+    public void setCreatedBy(String createdBy) {
+        this.createdBy = createdBy;
+    }
+
+    public boolean isCompletion() {
         return completion;
     }
     public void setCompletion(boolean completion) {
@@ -89,5 +98,12 @@ public class Event {
     }
     public int getPoints() {
         return points;
+    }
+
+    public void setGroupId(String groupId) {
+        this.groupId = groupId;
+    }
+    public String getGroupId() {
+        return groupId;
     }
 }

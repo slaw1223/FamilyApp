@@ -8,7 +8,6 @@ public class Group {
     private String name;
     private List<String> members;
     private String admin;
-    private List<Event> events;
 
     public Group() {}
 
@@ -17,7 +16,6 @@ public class Group {
         this.name = name;
         this.members = null;
         this.admin = admin;
-        this.events = null;
     }
 
     public String getUid(){
@@ -54,12 +52,5 @@ public class Group {
     }
     public void setAdmin(String admin){
         this.admin = admin;
-    }
-
-    public List<Event> getEvents() {
-        return events;
-    }
-    public void setEvents(List<Event> events) {
-        this.events = events;
     }
 }
