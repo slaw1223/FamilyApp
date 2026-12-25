@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.example.familyapp.MainActivity;
 import com.example.familyapp.databinding.FragmentUserBinding;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -61,6 +62,10 @@ public class UserFragment extends Fragment {
         binding.buttonLogout.setOnClickListener(v -> {
             userViewModel.logOutUser();
             showSignUpView();
+
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) requireActivity()).resetGroupsTab();
+            }
         });
 
         binding.buttonGoToLogin.setOnClickListener(v -> {

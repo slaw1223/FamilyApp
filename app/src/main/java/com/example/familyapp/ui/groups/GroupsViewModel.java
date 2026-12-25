@@ -181,6 +181,7 @@ public class GroupsViewModel extends ViewModel {
                              .addOnFailureListener(eUser -> mMessage.setValue("Error: " +eUser.getMessage())))
                      .addOnFailureListener(e -> mMessage.setValue("Error saving group: " + e.getMessage()));
 
+             setGroupSelectedForCalendar(newGroup.getUid(),true);
         } else {
             mMessage.setValue("Incorrect group name / not logged in");
         }

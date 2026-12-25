@@ -53,6 +53,7 @@ public class HomeViewModel extends ViewModel {
     private Date currentDayEnd;
     private Date currentMonthStart;
     private Date currentMonthEnd;
+    private String lastCleanupUid;
 
     public HomeViewModel() {
         mAuth = FirebaseAuth.getInstance();
@@ -130,6 +131,12 @@ public class HomeViewModel extends ViewModel {
                 mMonthEvents.setValue(new ArrayList<>());
                 return;
             }
+            String uid = user.getUid();
+            if (!uid.equals(lastCleanupUid)) {
+                lastCleanupUid = uid;
+                com.example.familyapp.data.ExpiredEventCleanup.cleanupExpiredCompletedEvents(db, uid);
+            }
+
 
             userListener = db.collection("users").document(user.getUid())
                     .addSnapshotListener((snapshot, error) -> {

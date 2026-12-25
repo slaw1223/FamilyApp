@@ -21,6 +21,8 @@ public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
     private NavController navController;
     private AppBarConfiguration appBarConfiguration;
+    private boolean resetGroupsOnNextOpen = false;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -70,7 +72,25 @@ public class MainActivity extends AppCompatActivity {
         this.navController = Navigation.findNavController(this, R.id.nav_host_fragment_activity_main);
         NavigationUI.setupWithNavController(binding.toolbar, navController, appBarConfiguration);
         NavigationUI.setupWithNavController(navView, navController);
+
+        this.navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
+            if (destination.getId() == R.id.navigation_groups && resetGroupsOnNextOpen) {
+                resetGroupsOnNextOpen = false;
+                controller.popBackStack(R.id.navigation_groups, false);
+            }
+        });
+
     }
+
+    public void resetGroupsTab() {
+        resetGroupsOnNextOpen = true;
+        if (navController != null && navController.getCurrentDestination() != null
+                && navController.getCurrentDestination().getId() == R.id.navigation_groups) {
+            resetGroupsOnNextOpen = false;
+            navController.popBackStack(R.id.navigation_groups, false);
+        }
+    }
+
 
     @Override
     public boolean onSupportNavigateUp() {

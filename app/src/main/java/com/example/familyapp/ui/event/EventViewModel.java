@@ -13,7 +13,10 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.WriteBatch;
 
+import com.google.firebase.Timestamp;
+import java.util.Calendar;
 import java.util.Date;
+
 
 public class EventViewModel extends ViewModel {
 
@@ -120,11 +123,16 @@ public class EventViewModel extends ViewModel {
         DocumentReference eventRef = db.collection("events").document(event.getUid());
         DocumentReference userRef = db.collection("users").document(uid);
 
+        Calendar cal = Calendar.getInstance();
+        cal.add(Calendar.DAY_OF_MONTH, 30);
+        Timestamp expiresAt = new Timestamp(cal.getTime());
+
         WriteBatch batch = db.batch();
         batch.update(
                 eventRef,
                 "completion", true,
-                "completedBy", uid
+                "completedBy", uid,
+                "expiresAt", expiresAt
         );
 
         int points = Math.max(0, event.getPoints());
@@ -146,6 +154,45 @@ public class EventViewModel extends ViewModel {
                     mMessage.setValue("Error completing event: " + e.getMessage());
                 });
     }
+
+    public void deleteEvent() {
+        FirebaseUser currentUser = mAuth.getCurrentUser();
+        Event event = mEvent.getValue();
+
+        if (currentUser == null) {
+            mMessage.setValue("You must be logged in");
+            return;
+        }
+        if (event == null || event.getUid() == null || event.getUid().trim().isEmpty()) {
+            mMessage.setValue("Event not loaded");
+            return;
+        }
+
+        String uid = currentUser.getUid();
+        if (event.getCreatedBy() == null || !uid.equals(event.getCreatedBy())) {
+            mMessage.setValue("Only the event creator can delete this event");
+            return;
+        }
+
+        mIsUpdating.setValue(true);
+
+        String eventId = event.getUid().trim();
+        DocumentReference eventRef = db.collection("events").document(eventId);
+
+        eventRef.delete()
+                .addOnSuccessListener(unused -> {
+                    detachListener();
+                    currentEventId = null;
+                    mIsUpdating.setValue(false);
+                    mMessage.setValue("Event deleted");
+                    mCompletedAndClosed.setValue(true);
+                })
+                .addOnFailureListener(e -> {
+                    mIsUpdating.setValue(false);
+                    mMessage.setValue("Error deleting event: " + e.getMessage());
+                });
+    }
+
 
     private void detachListener() {
         if (eventListener != null) {

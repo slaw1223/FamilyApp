@@ -1,5 +1,6 @@
 package com.example.familyapp.data;
 
+import com.google.firebase.Timestamp;
 import java.util.Date;
 
 public class Event {
@@ -14,6 +15,7 @@ public class Event {
     private String completedBy;
     private int points;
     private String groupId;
+    private Timestamp expiresAt;
 
     public Event() {}
 
@@ -29,6 +31,7 @@ public class Event {
         this.completedBy = null;
         this.points = points;
         this.groupId = groupId;
+        this.expiresAt = null;
     }
     public String getUid(){
         return uid;
@@ -105,5 +108,12 @@ public class Event {
     }
     public String getGroupId() {
         return groupId;
+    }
+
+    public Timestamp getExpiresAt() {
+        return expiresAt;
+    }
+    public void setExpiresAt(Timestamp expiresAt) {
+        this.expiresAt = expiresAt;
     }
 }

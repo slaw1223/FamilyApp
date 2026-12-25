@@ -55,6 +55,8 @@ public class EventFragment extends Fragment {
             }
         });
 
+        binding.buttonDeleteEvent.setOnClickListener(v -> viewModel.deleteEvent());
+
         viewModel.getMessage().observe(getViewLifecycleOwner(), msg -> {
             if (msg != null && !msg.isEmpty()) {
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show();
@@ -90,15 +92,19 @@ public class EventFragment extends Fragment {
         if (isCompleted) {
             binding.textEventStatus.setText("Status: Completed");
             binding.buttonCompleteEvent.setEnabled(false);
+            binding.buttonCompleteEvent.setVisibility(View.VISIBLE);
+            binding.buttonDeleteEvent.setVisibility(View.GONE);
             binding.buttonCompleteEvent.setText("Completed");
         } else if (isCreator) {
             binding.textEventStatus.setText("Status: Created by you (cannot complete own event)");
-            binding.buttonCompleteEvent.setEnabled(false);
-            binding.buttonCompleteEvent.setText("Creator cannot complete");
+            binding.buttonCompleteEvent.setVisibility(View.GONE);
+            binding.buttonDeleteEvent.setVisibility(View.VISIBLE);
         } else {
             binding.textEventStatus.setText("Status: Open");
-            binding.buttonCompleteEvent.setEnabled(!isUpdating);
+            binding.buttonCompleteEvent.setVisibility(View.VISIBLE);
+            binding.buttonDeleteEvent.setVisibility(View.GONE);
             binding.buttonCompleteEvent.setText("Complete event");
+
         }
     }
 
