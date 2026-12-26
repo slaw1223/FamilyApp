@@ -2,7 +2,9 @@ Todo:
 
 1.improve looks
 
-~~2. automatic deletion of old events~~
+2. notifications for new events (only when assigned to user / not assigned to anyone)
+
+~~3. automatic deletion of old events~~
 
 ===home===
 
