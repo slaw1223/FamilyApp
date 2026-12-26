@@ -2,13 +2,20 @@ Todo:
 
 1.improve looks
 
+~~2. automatic deletion of old events~~
+
 ===home===
-1. add calendar
+
+~~1. add calendar~~
+
 2. colors for diffrent events (saved to db)
 
 ===user===
+
 ~~1. display user name in logged in screen~~
+
 2. 
+
 
 ===groups===
 
@@ -21,4 +28,7 @@ Todo:
 ~~1. display group members~~
 
 ~~2. add button functions~~
-3. add event creation and points system
+
+~~3. add event creation and points system~~
+
+4. add points "shop" (admin can set it up)
