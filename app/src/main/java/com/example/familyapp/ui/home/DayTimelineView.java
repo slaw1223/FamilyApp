@@ -12,6 +12,7 @@ import android.view.MotionEvent;
 import android.view.View;
 
 import androidx.annotation.Nullable;
+import androidx.core.graphics.ColorUtils;
 
 import com.example.familyapp.data.Event;
 
@@ -133,6 +134,30 @@ public class DayTimelineView extends View {
         return color;
     }
 
+    private int colorForEvent(Event event) {
+        int baseColor = colorForGroup(event.getGroupId());
+        if (event == null) {
+            return baseColor;
+        }
+
+        String key = event.getUid();
+        if (key == null || key.trim().isEmpty()) {
+            key = (event.getName() != null ? event.getName() : "")
+                    + "|"
+                    + (event.getStartingDate() != null ? event.getStartingDate().getTime() : 0L);
+        }
+
+        int bucket = Math.floorMod(key.hashCode(), 29) - 14; // -14..+14
+        float lightnessDelta = bucket * 0.01f;
+
+        float[] hsl = new float[3];
+        ColorUtils.colorToHSL(baseColor, hsl);
+
+        hsl[2] = Math.max(0.18f, Math.min(0.62f, hsl[2] + lightnessDelta));
+        return ColorUtils.HSLToColor(hsl);
+    }
+
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int width = MeasureSpec.getSize(widthMeasureSpec);
@@ -196,7 +221,7 @@ public class DayTimelineView extends View {
             float bottom = Math.max(top + 28f * density, endHours * hourHeightPx - pad);
 
             RectF rect = new RectF(contentLeft, top, contentRight, bottom);
-            eventFillPaint.setColor(colorForGroup(event.getGroupId()));
+            eventFillPaint.setColor(colorForEvent(event));
             canvas.drawRoundRect(rect, radius, radius, eventFillPaint);
 
             String title = event.getName() != null ? event.getName() : "Event";
