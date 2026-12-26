@@ -39,3 +39,7 @@ Todo:
 5. refreshing group members after completing event
 
 6. ability to favourite one group. favourited group opens automatically when entering groups fragment. favourited group is always on top of other groups
+
+7. event assigning to random member (less chance to be selected when finished task recently)
+
+8. 
