@@ -12,6 +12,10 @@ Todo:
 
 2. colors for diffrent events (saved to db)
 
+3. adjust colors for events from same group (slightly darker / lighter)(randomly)
+
+4. adjust overlapping events in hour view
+
 ===user===
 
 ~~1. display user name in logged in screen~~
