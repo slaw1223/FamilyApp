@@ -34,6 +34,7 @@
     <fragment
         android:id="@+id/navigation_group"
         android:name="com.example.familyapp.ui.group.GroupFragment"
+        android:label="@string/title_group"
         tools:layout="@layout/fragment_group" >
         <argument
             android:name="groupId"
@@ -42,12 +43,16 @@
         <action
             android:id="@+id/action_navigation_group_to_navigation_event_creation"
             app:destination="@id/navigation_event_creation" />
+        <action
+            android:id="@+id/action_navigation_group_to_navigation_completed_events"
+            app:destination="@id/navigation_completed_events" />
     </fragment>
 
     <fragment
         android:id="@+id/navigation_event_creation"
         android:name="com.example.familyapp.ui.event.EventCreationFragment"
-        tools:layout="@layout/fragment_event_creation">
+        tools:layout="@layout/fragment_event_creation"
+        android:label="@string/title_event_creation">
         <argument
             android:name="groupId"
             app:argType="string"
@@ -57,11 +62,30 @@
     <fragment
         android:id="@+id/navigation_event"
         android:name="com.example.familyapp.ui.event.EventFragment"
-        tools:layout="@layout/fragment_event">
+        tools:layout="@layout/fragment_event"
+        android:label="@string/title_event">
         <argument
             android:name="eventId"
             app:argType="string"
             android:defaultValue="" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/navigation_completed_events"
+        android:name="com.example.familyapp.ui.event.CompletedEventsFragment"
+        android:label="@string/title_completed_events"
+        tools:layout="@layout/fragment_completed_events">
+        <argument
+            android:name="groupId"
+            app:argType="string"
+            android:defaultValue="" />
+        <argument
+            android:name="memberUid"
+            app:argType="string"
+            android:defaultValue="" />
+        <action
+            android:id="@+id/action_navigation_completed_events_to_navigation_event"
+            app:destination="@id/navigation_event" />
     </fragment>
 
 </navigation>

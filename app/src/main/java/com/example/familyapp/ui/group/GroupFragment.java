@@ -48,12 +48,24 @@ public class GroupFragment extends Fragment {
         currentGroupId = getArguments() != null ? getArguments().getString("groupId") : null;
 
         binding.recyclerViewGroupMembers.setLayoutManager(new LinearLayoutManager(requireContext()));
-        membersAdapter = new GroupMembersAdapter(new ArrayList<>(), null, currentGroupId);
+
+        membersAdapter = new GroupMembersAdapter(new ArrayList<>(), null, currentGroupId, member -> {
+            if (currentGroupId == null || currentGroupId.trim().isEmpty() || member.getUid() == null) {
+                return;
+            }
+            Bundle args = new Bundle();
+            args.putString("groupId", currentGroupId);
+            args.putString("memberUid", member.getUid());
+            NavHostFragment.findNavController(GroupFragment.this)
+                    .navigate(R.id.action_navigation_group_to_navigation_completed_events, args);
+        });
+
         binding.recyclerViewGroupMembers.setAdapter(membersAdapter);
 
         binding.textGroupId.setText(currentGroupId != null ? "ID: " + currentGroupId : "");
 
         groupViewModel.getGroup().observe(getViewLifecycleOwner(), group -> {
+
             if (group != null) {
                 binding.textGroupName.setText(group.getName());
                 currentAdminUid = group.getAdmin();

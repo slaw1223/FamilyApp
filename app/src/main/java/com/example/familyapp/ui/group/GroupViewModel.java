@@ -168,7 +168,8 @@ public class GroupViewModel extends ViewModel {
         );
         batch.update(
                 db.collection("users").document(userUid),
-                "groups", FieldValue.arrayRemove(trimmedGroupId)
+                "groups", FieldValue.arrayRemove(trimmedGroupId),
+                "groupSelectedForCalendar." + trimmedGroupId, FieldValue.delete()
         );
 
         batch.commit()

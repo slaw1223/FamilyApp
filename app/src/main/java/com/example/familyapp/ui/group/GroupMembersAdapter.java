@@ -21,12 +21,27 @@ public class GroupMembersAdapter extends RecyclerView.Adapter<GroupMembersAdapte
     private String adminUid;
 
     private String groupId;
+    private final OnMemberClickListener clickListener;
 
     public GroupMembersAdapter(List<User> members, String adminUid, String groupId) {
         this.members = members != null ? members : new ArrayList<>();
         this.adminUid = adminUid;
         this.groupId = groupId;
+        this.clickListener = null;
     }
+
+    public interface OnMemberClickListener {
+        void onMemberClick(User member);
+    }
+
+    public GroupMembersAdapter(List<User> members, String adminUid, String groupId,
+                               OnMemberClickListener clickListener) {
+        this.members = members != null ? members : new ArrayList<>();
+        this.adminUid = adminUid;
+        this.groupId = groupId;
+        this.clickListener = clickListener;
+    }
+
 
     public void updateMembers(List<User> newMembers, String newAdminUid, String newGroupId) {
         this.members = newMembers != null ? newMembers : new ArrayList<>();
@@ -61,6 +76,13 @@ public class GroupMembersAdapter extends RecyclerView.Adapter<GroupMembersAdapte
 
         holder.textMemberName.setText(name);
 
+        holder.itemView.setOnClickListener(v -> {
+            if (clickListener != null && member.getUid() != null) {
+                clickListener.onMemberClick(member);
+            }
+        });
+
+
         if (member.getEmail() != null && !member.getEmail().trim().isEmpty()) {
             holder.textMemberEmail.setVisibility(View.VISIBLE);
             holder.textMemberEmail.setText(member.getEmail());
@@ -80,6 +102,7 @@ public class GroupMembersAdapter extends RecyclerView.Adapter<GroupMembersAdapte
         holder.textMemberPoints.setText(points + "");
 
     }
+
 
     @Override
     public int getItemCount() {

@@ -77,7 +77,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"
             android:text="Copy group code"
-            app:icon="@android:drawable/ic_input_get" />
+            app:icon="@android:drawable/ic_menu_share" />
 
         <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
             android:id="@+id/fabLeaveGroup"

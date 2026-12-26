@@ -218,6 +218,7 @@ public class GroupsViewModel extends ViewModel {
                             .addOnSuccessListener(aVoid -> {
                                 mMessage.setValue("Joined group");
                                 mCreatedGroupId.setValue(trimmedGroupId);
+                                setGroupSelectedForCalendar(trimmedGroupId,true);
                             })
                             .addOnFailureListener(e ->
                                     mMessage.setValue("Error joining group: " + e.getMessage()));
