@@ -32,3 +32,5 @@ Todo:
 ~~3. add event creation and points system~~
 
 4. add points "shop" (admin can set it up)
+
+5. refreshing group members after completing event
