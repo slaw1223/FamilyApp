@@ -16,6 +16,9 @@ Todo:
 
 2. 
 
+===events===
+
+1. leave event fragment when deleting event
 
 ===groups===
 
