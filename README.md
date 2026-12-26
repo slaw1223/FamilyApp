@@ -37,3 +37,5 @@ Todo:
 4. add points "shop" (admin can set it up)
 
 5. refreshing group members after completing event
+
+6. ability to favourite one group. favourited group opens automatically when entering groups fragment. favourited group is always on top of other groups
