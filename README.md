@@ -24,7 +24,7 @@ Todo:
 
 ===events===
 
-1. leave event fragment when deleting event
+~~1. leave event fragment when deleting event~~
 
 ===groups===
 
@@ -40,12 +40,12 @@ Todo:
 
 ~~3. add event creation and points system~~
 
-4. add points "shop" (admin can set it up)
+~~4. add points "shop" (admin can set it up)~~
 
-5. refreshing group members after completing event
+~~5. refreshing group members after completing event~~
 
 6. ability to favourite one group. favourited group opens automatically when entering groups fragment. favourited group is always on top of other groups
 
-7. event assigning to random member (less chance to be selected when finished task recently)
+~~7. event assigning to random member (less chance to be selected when finished task recently)~~
 
 8. 
