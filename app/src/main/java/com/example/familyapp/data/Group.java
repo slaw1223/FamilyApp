@@ -8,8 +8,6 @@ public class Group {
     private String name;
     private List<String> members;
     private String admin;
-   // private boolean selectedForCalendar;
-    private List<Event> events;
 
     public Group() {}
 
@@ -18,8 +16,6 @@ public class Group {
         this.name = name;
         this.members = null;
         this.admin = admin;
-        //this.selectedForCalendar = true;
-        this.events = null;
     }
 
     public String getUid(){
@@ -49,7 +45,6 @@ public class Group {
         if (!this.members.contains(memberId)) {
             this.members.add(memberId);
         }
-        
     }
 
     public String getAdmin(){
@@ -57,19 +52,5 @@ public class Group {
     }
     public void setAdmin(String admin){
         this.admin = admin;
-    }
-
-//    public boolean getSelectedForCalendar() {
-//        return selectedForCalendar;
-//    }
-//    public void setSelectedForCalendar(boolean selectedForCalendar) {
-//        this.selectedForCalendar = selectedForCalendar;
-//    }
-
-    public List<Event> getEvents() {
-        return events;
-    }
-    public void setEvents(List<Event> events) {
-        this.events = events;
     }
 }

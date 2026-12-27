@@ -3,30 +3,38 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:layout_marginTop="40dp"
-    tools:context=".ui.group.GroupFragment">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    tools:context=".ui.group.GroupFragment"
+    android:padding="10dp">
 
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="10dp">
+        app:layout_constraintTop_toTopOf="parent">
 
         <TextView
             android:id="@+id/textGroupName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Group Name"
             android:gravity="center_horizontal"
-            android:textSize="30sp"/>
+            android:text="Group Name"
+            android:textSize="30sp" />
+
+        <TextView
+            android:id="@+id/textGroupId"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:text="ID: placeholder" />
 
         <TextView
             android:id="@+id/textUserPoints"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Your points: 0"
-            android:gravity="center_horizontal"/>
+            android:gravity="center_horizontal"
+            android:text="Your points: 0" />
 
         <CheckBox
             android:id="@+id/checkBoxGroupCalendar"
@@ -38,39 +46,80 @@
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerViewGroupMembers"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:padding="5dp">
-
-            <Button
-                android:id="@+id/buttonLeaveGroup"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Leave group"
-                android:layout_margin="5dp"/>
-
-            <Button
-                android:id="@+id/buttonCopyCode"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="copy group code"
-                android:layout_margin="5dp"/>
-
-            <Button
-                android:id="@+id/buttonDeleteGroup"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="delete group"
-                android:layout_margin="5dp" />
-        </LinearLayout>
-
+            android:layout_height="0dp"
+            android:layout_weight="1" />
 
     </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/fabMenuContainer"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="16dp"
+        android:gravity="end"
+        android:orientation="vertical"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@+id/floatingActionButton"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+            android:id="@+id/fabCreateEvent"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:text="Create event"
+            app:icon="@android:drawable/ic_input_add" />
+
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+            android:id="@+id/fabCopyGroupCode"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:text="Copy group code"
+            app:icon="@android:drawable/ic_menu_share" />
+
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+            android:id="@+id/fabOpenShop"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:text="Open shop"
+            app:icon="@android:drawable/ic_input_get" />
+
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+            android:id="@+id/fabLeaveGroup"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:text="Leave group"
+            android:backgroundTint="@color/red"
+            app:icon="@android:drawable/ic_menu_revert" />
+
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+            android:id="@+id/fabDeleteGroup"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:text="Delete group"
+            android:backgroundTint="@color/red"
+            app:icon="@android:drawable/ic_menu_delete" />
+
+    </LinearLayout>
+
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/floatingActionButton"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="12dp"
+        android:clickable="true"
+        android:contentDescription="Current group actions"
+        android:focusable="true"
+        android:scaleX="1.2"
+        android:scaleY="1.2"
+        android:src="@android:drawable/ic_input_add" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

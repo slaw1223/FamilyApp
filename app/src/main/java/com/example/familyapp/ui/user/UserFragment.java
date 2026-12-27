@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.example.familyapp.MainActivity;
 import com.example.familyapp.databinding.FragmentUserBinding;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -20,11 +21,11 @@ import com.google.firebase.auth.FirebaseUser;
 public class UserFragment extends Fragment {
 
     private FragmentUserBinding binding;
+    private UserViewModel userViewModel;
 
     public View onCreateView(@NonNull LayoutInflater inflater,
                              ViewGroup container, Bundle savedInstanceState) {
-        UserViewModel userViewModel =
-                new ViewModelProvider(this).get(UserViewModel.class);
+        userViewModel = new ViewModelProvider(this).get(UserViewModel.class);
 
         binding = FragmentUserBinding.inflate(inflater, container, false);
         View root = binding.getRoot();
@@ -61,6 +62,10 @@ public class UserFragment extends Fragment {
         binding.buttonLogout.setOnClickListener(v -> {
             userViewModel.logOutUser();
             showSignUpView();
+
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) requireActivity()).resetGroupsTab();
+            }
         });
 
         binding.buttonGoToLogin.setOnClickListener(v -> {
@@ -83,6 +88,7 @@ public class UserFragment extends Fragment {
             if (message != null && !message.isEmpty()) {
                 Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
                 checkInitialState();
+                userViewModel.clearMessage();
             }
         });
 
@@ -126,8 +132,12 @@ public class UserFragment extends Fragment {
         binding.layoutLoggedIn.setVisibility(View.VISIBLE);
         binding.layoutResetPassword.setVisibility(View.GONE);
 
-        binding.textUserName.setText("Logged in as: " + currentUser.getDisplayName());
-        //todo wyświetlanie nazwy użytkownika 
+        String currentName = userViewModel.getLoggedInUserName().getValue();
+        if (currentName != null && !currentName.trim().isEmpty()) {
+            binding.textUserName.setText("Logged in as: " + currentName);
+        } else {
+            binding.textUserName.setText("Logged in");
+        }
         binding.textUserEmail.setText(currentUser.getEmail());
     }
 
