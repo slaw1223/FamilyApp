@@ -50,3 +50,7 @@ Aplikacja mobilna Android (Java, MVVM, Firebase) do zarządzania grupą: planowa
 
 ## Uruchomienie
 
+* Pobranie najnowszej wersji pliku apk z zakładki [releases](https://github.com/slaw1223/FamilyApp/releases).
+* Przeniesienie pliku apk na urządzenie mobilne z systemem Android.
+* Uruchomienie pliku na urządzeniu i poczekanie na zainstalowanie aplikacji.
+* Uruchomienie aplikacji poprzez kliknięcie na ikonę zainstalowanej aplikacji w zasobniku aplikacji.
