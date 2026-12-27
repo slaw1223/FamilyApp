@@ -27,7 +27,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_horizontal"
-            android:text="placeholder" />
+            android:text="ID: placeholder" />
 
         <TextView
             android:id="@+id/textUserPoints"
@@ -78,6 +78,14 @@
             android:layout_marginBottom="12dp"
             android:text="Copy group code"
             app:icon="@android:drawable/ic_menu_share" />
+
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+            android:id="@+id/fabOpenShop"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:text="Open shop"
+            app:icon="@android:drawable/ic_input_get" />
 
         <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
             android:id="@+id/fabLeaveGroup"

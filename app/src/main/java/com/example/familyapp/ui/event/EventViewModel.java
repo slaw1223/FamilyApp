@@ -27,6 +27,9 @@ public class EventViewModel extends ViewModel {
     private final MutableLiveData<String> mMessage = new MutableLiveData<>();
     private final MutableLiveData<Boolean> mIsUpdating = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> mCompletedAndClosed = new MutableLiveData<>(false);
+    private final MutableLiveData<String> mCreatedByName = new MutableLiveData<>("...");
+    private final MutableLiveData<String> mAssignedToName = new MutableLiveData<>("All");
+    private final java.util.Map<String, String> userNameCache = new java.util.HashMap<>();
 
     private ListenerRegistration eventListener;
     private String currentEventId;
@@ -56,6 +59,14 @@ public class EventViewModel extends ViewModel {
         return mCompletedAndClosed;
     }
 
+    public LiveData<String> getCreatedByName() {
+        return mCreatedByName;
+    }
+
+    public LiveData<String> getAssignedToName() {
+        return mAssignedToName;
+    }
+
     public String getCurrentUserUid() {
         FirebaseUser user = mAuth.getCurrentUser();
         return user != null ? user.getUid() : null;
@@ -74,6 +85,8 @@ public class EventViewModel extends ViewModel {
 
         detachListener();
         currentEventId = trimmedId;
+        mCreatedByName.setValue("...");
+        mAssignedToName.setValue("All");
 
         eventListener = db.collection("events").document(trimmedId)
                 .addSnapshotListener((snapshot, error) -> {
@@ -88,9 +101,8 @@ public class EventViewModel extends ViewModel {
                                 event.setUid(snapshot.getId());
                             }
                             mEvent.setValue(event);
+                            resolveUserNames(event);
                         }
-                    } else {
-                        mMessage.setValue("Event not found");
                     }
                 });
     }
@@ -191,6 +203,50 @@ public class EventViewModel extends ViewModel {
                     mIsUpdating.setValue(false);
                     mMessage.setValue("Error deleting event: " + e.getMessage());
                 });
+    }
+
+    private void resolveUserNames(Event event) {
+        String createdByUid = event.getCreatedBy();
+        if (createdByUid == null || createdByUid.trim().isEmpty()) {
+            mCreatedByName.setValue("-");
+        } else {
+            fetchUserDisplayName(createdByUid.trim(), mCreatedByName, createdByUid.trim());
+        }
+
+        String assignedToUid = event.getAssignedTo();
+        if (assignedToUid == null || assignedToUid.trim().isEmpty()) {
+            mAssignedToName.setValue("All");
+        } else {
+            fetchUserDisplayName(assignedToUid.trim(), mAssignedToName, assignedToUid.trim());
+        }
+    }
+
+    private void fetchUserDisplayName(String uid, MutableLiveData<String> target, String fallback) {
+        String cached = userNameCache.get(uid);
+        if (cached != null) {
+            target.setValue(cached);
+            return;
+        }
+
+        db.collection("users").document(uid)
+                .get()
+                .addOnSuccessListener(doc -> {
+                    String resolved = fallback;
+                    if (doc != null && doc.exists()) {
+                        String name = doc.getString("name");
+                        String email = doc.getString("email");
+                        if (name != null && !name.trim().isEmpty()) {
+                            resolved = name.trim();
+                        } else if (email != null && !email.trim().isEmpty()) {
+                            resolved = email.trim();
+                        }
+                    }
+                    userNameCache.put(uid, resolved);
+                    if (currentEventId != null && mEvent.getValue() != null) {
+                        target.setValue(resolved);
+                    }
+                })
+                .addOnFailureListener(e -> target.setValue(fallback));
     }
 
 

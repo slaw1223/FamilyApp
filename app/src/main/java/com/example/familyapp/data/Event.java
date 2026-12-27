@@ -9,29 +9,29 @@ public class Event {
     private String content;
     private Date startingDate;
     private Date endingDate;
-    private Date creationDate;
     private String createdBy;
     private boolean completion;
     private String completedBy;
     private int points;
     private String groupId;
     private Timestamp expiresAt;
+    private String assignedTo;
 
     public Event() {}
 
-    public Event(String uid, String name, String content, Date startingDate, Date endingDate, Date creationDate, String createdBy, int points, String groupId){
+    public Event(String uid, String name, String content, Date startingDate, Date endingDate, String createdBy, int points, String groupId, String assignedTo){
         this.uid = uid;
         this.name = name;
         this.content = content;
         this.startingDate = startingDate;
         this.endingDate = endingDate;
-        this.creationDate = creationDate;
         this.createdBy = createdBy;
         this.completion = false;
         this.completedBy = null;
         this.points = points;
         this.groupId = groupId;
         this.expiresAt = null;
+        this.assignedTo = assignedTo;
     }
     public String getUid(){
         return uid;
@@ -66,13 +66,6 @@ public class Event {
     }
     public void setEndingDate(Date endingDate){
         this.endingDate = endingDate;
-    }
-
-    public Date getCreationDate(){
-        return creationDate;
-    }
-    public void setCreationDate(Date creationDate){
-        this.creationDate = creationDate;
     }
 
     public String getCreatedBy() {
@@ -115,5 +108,12 @@ public class Event {
     }
     public void setExpiresAt(Timestamp expiresAt) {
         this.expiresAt = expiresAt;
+    }
+
+    public String getAssignedTo() {
+        return assignedTo;
+    }
+    public void setAssignedTo(String assignedTo) {
+        this.assignedTo = assignedTo;
     }
 }

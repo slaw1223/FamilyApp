@@ -46,6 +46,9 @@
         <action
             android:id="@+id/action_navigation_group_to_navigation_completed_events"
             app:destination="@id/navigation_completed_events" />
+        <action
+            android:id="@+id/action_navigation_group_to_navigation_shop"
+            app:destination="@id/navigation_shop" />
     </fragment>
 
     <fragment
@@ -86,6 +89,31 @@
         <action
             android:id="@+id/action_navigation_completed_events_to_navigation_event"
             app:destination="@id/navigation_event" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/navigation_shop"
+        android:name="com.example.familyapp.ui.shop.ShopFragment"
+        android:label="Shop"
+        tools:layout="@layout/fragment_shop">
+        <argument
+            android:name="groupId"
+            app:argType="string"
+            android:defaultValue="" />
+        <action
+            android:id="@+id/action_navigation_shop_to_navigation_shop_creation"
+            app:destination="@id/navigation_shop_creation" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/navigation_shop_creation"
+        android:name="com.example.familyapp.ui.shop.ShopCreationFragment"
+        android:label="Manage shop"
+        tools:layout="@layout/fragment_shop_creation">
+        <argument
+            android:name="groupId"
+            app:argType="string"
+            android:defaultValue="" />
     </fragment>
 
 </navigation>

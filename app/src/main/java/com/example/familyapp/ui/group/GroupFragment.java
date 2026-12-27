@@ -95,6 +95,14 @@ public class GroupFragment extends Fragment {
             });
         });
 
+        groupViewModel.getCurrentUserPoints().observe(getViewLifecycleOwner(), points -> {
+            if (binding != null) {
+                int safePoints = points != null ? points : 0;
+                binding.textUserPoints.setText("Your points: " + safePoints);
+            }
+        });
+
+
         groupViewModel.getMessage().observe(getViewLifecycleOwner(), message -> {
             if (message != null && !message.isEmpty()) {
                 Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
@@ -122,6 +130,15 @@ public class GroupFragment extends Fragment {
             closeFabMenu();
             copyGroupIdToClipboard();
         });
+
+        binding.fabOpenShop.setOnClickListener(v -> {
+            closeFabMenu();
+            Bundle args = new Bundle();
+            args.putString("groupId", currentGroupId);
+            NavHostFragment.findNavController(GroupFragment.this)
+                    .navigate(R.id.action_navigation_group_to_navigation_shop, args);
+        });
+
 
         binding.fabLeaveGroup.setOnClickListener(v -> {
             if (currentGroupId == null || currentGroupId.trim().isEmpty()) {

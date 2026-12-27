@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
@@ -17,6 +18,10 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.familyapp.data.Group;
 import com.example.familyapp.databinding.FragmentEventCreationBinding;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldPath;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -26,10 +31,22 @@ import java.util.Locale;
 
 public class EventCreationFragment extends Fragment {
 
+    private static class MemberOption {
+        final String uid; // null oznacza "All"
+        final String label;
+
+        MemberOption(String uid, String label) {
+            this.uid = uid;
+            this.label = label;
+        }
+    }
+
     private FragmentEventCreationBinding binding;
     private EventCreationViewModel viewModel;
 
     private final List<Group> groups = new ArrayList<>();
+    private final List<MemberOption> memberOptions = new ArrayList<>();
+    private ArrayAdapter<String> spinnerMembersAdapter;
     private final Calendar startCalendar = Calendar.getInstance();
     private final Calendar endCalendar = Calendar.getInstance();
     private boolean hasStartDate = false;
@@ -63,13 +80,13 @@ public class EventCreationFragment extends Fragment {
 
         endCalendar.add(Calendar.HOUR_OF_DAY, 1);
 
-        ArrayAdapter<String> spinnerAdapter = new ArrayAdapter<>(
+        ArrayAdapter<String> spinnerGroupsAdapter = new ArrayAdapter<>(
                 requireContext(),
                 android.R.layout.simple_spinner_item,
                 new ArrayList<>()
         );
-        spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        binding.spinnerGroup.setAdapter(spinnerAdapter);
+        spinnerGroupsAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        binding.spinnerGroup.setAdapter(spinnerGroupsAdapter);
 
         viewModel.getUserGroups().observe(getViewLifecycleOwner(), loadedGroups -> {
             Group currentlySelected = null;
@@ -87,9 +104,9 @@ public class EventCreationFragment extends Fragment {
                 }
             }
 
-            spinnerAdapter.clear();
-            spinnerAdapter.addAll(names);
-            spinnerAdapter.notifyDataSetChanged();
+            spinnerGroupsAdapter.clear();
+            spinnerGroupsAdapter.addAll(names);
+            spinnerGroupsAdapter.notifyDataSetChanged();
 
             int targetIndex = -1;
 
@@ -114,6 +131,32 @@ public class EventCreationFragment extends Fragment {
             }
         });
 
+        spinnerMembersAdapter = new ArrayAdapter<>(
+                requireContext(),
+                android.R.layout.simple_spinner_item,
+                new ArrayList<>()
+        );
+        spinnerMembersAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        binding.spinnerMembers.setAdapter(spinnerMembersAdapter);
+        resetMembersSpinnerToAllOnly();
+
+        binding.spinnerGroup.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (position >= 0 && position < groups.size()){
+                    loadMembersForGroup(groups.get(position));
+                } else {
+                    resetMembersSpinnerToAllOnly();
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+                resetMembersSpinnerToAllOnly();
+            }
+        });
+
+
         binding.buttonStartDateTime.setOnClickListener(v -> pickDateTime(startCalendar, true));
         binding.buttonEndDateTime.setOnClickListener(v -> pickDateTime(endCalendar, false));
 
@@ -131,9 +174,14 @@ public class EventCreationFragment extends Fragment {
                 }
             }
 
-            int selectedPos = binding.spinnerGroup.getSelectedItemPosition();
-            String selectedGroupId = (selectedPos >= 0 && selectedPos < groups.size())
-                    ? groups.get(selectedPos).getUid()
+            int selectedGroupPos = binding.spinnerGroup.getSelectedItemPosition();
+            String selectedGroupId = (selectedGroupPos >= 0 && selectedGroupPos < groups.size())
+                    ? groups.get(selectedGroupPos).getUid()
+                    : null;
+
+            int selectedMemberPos = binding.spinnerMembers.getSelectedItemPosition();
+            String assignedTo = (selectedMemberPos >= 0 && selectedMemberPos < memberOptions.size())
+                    ? memberOptions.get(selectedMemberPos).uid
                     : null;
 
             viewModel.createEvent(
@@ -142,7 +190,8 @@ public class EventCreationFragment extends Fragment {
                     hasStartDate ? startCalendar.getTime() : null,
                     hasEndDate ? endCalendar.getTime() : null,
                     points,
-                    selectedGroupId
+                    selectedGroupId,
+                    assignedTo
             );
         });
 
@@ -216,6 +265,94 @@ public class EventCreationFragment extends Fragment {
         }
         return -1;
     }
+
+    private void resetMembersSpinnerToAllOnly() {
+        memberOptions.clear();
+        memberOptions.add(new MemberOption(null, "All"));
+        memberOptions.add(new MemberOption(EventCreationViewModel.ASSIGNED_RANDOM, "Random"));
+
+        List<String> labels = new ArrayList<>();
+        labels.add("All");
+        labels.add("Random");
+
+        if (spinnerMembersAdapter != null) {
+            spinnerMembersAdapter.clear();
+            spinnerMembersAdapter.addAll(labels);
+            spinnerMembersAdapter.notifyDataSetChanged();
+        }
+        if (binding != null) {
+            binding.spinnerMembers.setSelection(0, false);
+        }
+    }
+
+    private void loadMembersForGroup(Group group) {
+        resetMembersSpinnerToAllOnly();
+
+        if (group == null || group.getMembers() == null || group.getMembers().isEmpty()) {
+            return;
+        }
+
+        String currentUid = FirebaseAuth.getInstance().getUid();
+        List<String> candidateUids = new ArrayList<>();
+        for (String uid : group.getMembers()) {
+            if (uid != null && !uid.trim().isEmpty() && !uid.equals(currentUid)) {
+                if (!candidateUids.contains(uid)) {
+                    candidateUids.add(uid);
+                }
+            }
+        }
+
+        if (candidateUids.isEmpty()) {
+            return;
+        }
+
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        List<MemberOption> fetched = new ArrayList<>();
+        int totalBatches = (candidateUids.size() + 29) / 30;
+        final int[] completedBatches = {0};
+
+        for (int i = 0; i < candidateUids.size(); i += 30) {
+            List<String> batch = candidateUids.subList(i, Math.min(i + 30, candidateUids.size()));
+            db.collection("users")
+                    .whereIn(FieldPath.documentId(), batch)
+                    .get()
+                    .addOnSuccessListener(snapshot -> {
+                        if (snapshot != null) {
+                            for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                                String uid = doc.getId();
+                                String name = doc.getString("name");
+                                String email = doc.getString("email");
+                                String label = (name != null && !name.trim().isEmpty())
+                                        ? name.trim()
+                                        : (email != null && !email.trim().isEmpty() ? email.trim() : uid);
+                                fetched.add(new MemberOption(uid, label));
+                            }
+                        }
+                    })
+                    .addOnCompleteListener(task -> {
+                        completedBatches[0]++;
+                        if (completedBatches[0] == totalBatches && binding != null) {
+                            fetched.sort((a, b) -> a.label.compareToIgnoreCase(b.label));
+
+                            memberOptions.clear();
+                            memberOptions.add(new MemberOption(null, "All"));
+                            memberOptions.add(new MemberOption(EventCreationViewModel.ASSIGNED_RANDOM, "Random"));
+                            memberOptions.addAll(fetched);
+
+                            List<String> labels = new ArrayList<>();
+                            for (MemberOption option : memberOptions) {
+                                labels.add(option.label);
+                            }
+
+                            spinnerMembersAdapter.clear();
+                            spinnerMembersAdapter.addAll(labels);
+                            spinnerMembersAdapter.notifyDataSetChanged();
+                            binding.spinnerMembers.setSelection(0, false);
+                        }
+                    });
+        }
+    }
+
 
 
     @Override

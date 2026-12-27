@@ -17,6 +17,22 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/textCreatedBy"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textSize="12sp"
+            android:alpha="0.8" />
+
+        <TextView
+            android:id="@+id/textAssignedTo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/textEventDates"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

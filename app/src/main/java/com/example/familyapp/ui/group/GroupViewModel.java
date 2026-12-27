@@ -31,10 +31,14 @@ public class GroupViewModel extends ViewModel {
     private final MutableLiveData<Boolean> mIsSelectedForCalendar = new MutableLiveData<>();
     private final MutableLiveData<String> mMessage = new MutableLiveData<>();
     private final MutableLiveData<Boolean> mLeftGroup = new MutableLiveData<>();
+    private final MutableLiveData<Integer> mCurrentUserPoints = new MutableLiveData<>(0);
+    private final Map<String, ListenerRegistration> memberListeners = new HashMap<>();
+    private final Map<String, User> memberUsersMap = new HashMap<>();
 
     private ListenerRegistration groupListener;
     private ListenerRegistration userCalendarListener;
     private String currentGroupId;
+    private List<String> currentMemberUids = new ArrayList<>();
 
     public GroupViewModel() {
         db = FirebaseFirestore.getInstance();
@@ -63,6 +67,10 @@ public class GroupViewModel extends ViewModel {
 
     public LiveData<Boolean> getLeftGroup() {
         return mLeftGroup;
+    }
+
+    public LiveData<Integer> getCurrentUserPoints() {
+        return mCurrentUserPoints;
     }
 
     public void clearLeftGroup() {
@@ -95,9 +103,7 @@ public class GroupViewModel extends ViewModel {
                             mGroup.setValue(group);
                             loadMembers(group.getMembers());
                         }
-                    } //else {
-                        //mMessage.setValue("Group not found");
-                    //}
+                    }
                 });
 
         FirebaseUser firebaseUser = mAuth.getCurrentUser();
@@ -107,13 +113,23 @@ public class GroupViewModel extends ViewModel {
                         if (err == null && userSnap != null && userSnap.exists()) {
                             User user = userSnap.toObject(User.class);
                             boolean selected = true;
-                            if (user != null && user.getGroupSelectedForCalendar() != null) {
-                                Boolean val = user.getGroupSelectedForCalendar().get(groupId);
-                                if (val != null){
-                                    selected = val;
+                            int userPoints = 0;
+                            if (user != null) {
+                                if (user.getGroupSelectedForCalendar() != null) {
+                                    Boolean val = user.getGroupSelectedForCalendar().get(groupId);
+                                    if (val != null){
+                                        selected = val;
+                                    }
+                                }
+                                if (user.getPoints() != null) {
+                                    Integer pts = user.getPoints().get(groupId);
+                                    if (pts != null) {
+                                        userPoints = pts;
+                                    }
                                 }
                             }
                             mIsSelectedForCalendar.setValue(selected);
+                            mCurrentUserPoints.setValue(userPoints);
                         }
                     });
         }
@@ -121,28 +137,60 @@ public class GroupViewModel extends ViewModel {
 
     private void loadMembers(List<String> memberUids) {
         if (memberUids == null || memberUids.isEmpty()) {
+            detachMemberListeners();
+            memberUsersMap.clear();
+            currentMemberUids = new ArrayList<>();
             mMembers.setValue(new ArrayList<>());
             return;
         }
-        //where in obsługuje tylko 30 itemów
-        List<String> queryIds = memberUids.size() > 30
-                ? memberUids.subList(0,30) : memberUids;
 
-        db.collection("users")
-                .whereIn("uid", queryIds)
-                .get()
-                .addOnSuccessListener(querySnapshot -> {
-                    List<User> fetchedMembers = new ArrayList<>();
-                    for (DocumentSnapshot doc : querySnapshot.getDocuments()) {
-                        User member = doc.toObject(User.class);
-                        if (member != null) {
-                            fetchedMembers.add(member);
+        List<String> trimmedIds = new ArrayList<>();
+        for (String uid : memberUids) {
+            if (uid != null && !uid.trim().isEmpty() && !trimmedIds.contains(uid.trim())) {
+                trimmedIds.add(uid.trim());
+            }
+        }
+        currentMemberUids = trimmedIds;
+
+        List<String> toRemove = new ArrayList<>();
+        for (String existingUid : memberListeners.keySet()) {
+            if (!trimmedIds.contains(existingUid)) {
+                toRemove.add(existingUid);
+            }
+        }
+        for (String uid : toRemove) {
+            ListenerRegistration reg = memberListeners.remove(uid);
+            if (reg != null) {
+                reg.remove();
+            }
+            memberUsersMap.remove(uid);
+        }
+
+        for (String uid : trimmedIds) {
+            if (memberListeners.containsKey(uid)) {
+                continue;
+            }
+            ListenerRegistration reg = db.collection("users").document(uid)
+                    .addSnapshotListener((doc, error) -> {
+                        if (error != null) {
+                            mMessage.setValue("Error while getting member: " + error.getMessage());
+                            return;
                         }
-                    }
-                    mMembers.setValue(fetchedMembers);
-                })
-                .addOnFailureListener(e ->
-                        mMessage.setValue("Error while getting members: " + e.getMessage()));
+                        if (doc != null && doc.exists()) {
+                            User member = doc.toObject(User.class);
+                            if (member != null) {
+                                if (member.getUid() == null || member.getUid().trim().isEmpty()) {
+                                    member.setUid(doc.getId());
+                                }
+                                memberUsersMap.put(uid, member);
+                                publishMembersList();
+                            }
+                        }
+                    });
+            memberListeners.put(uid, reg);
+        }
+
+        publishMembersList();
     }
 
     public void leaveGroup(String groupId) {
@@ -252,6 +300,26 @@ public class GroupViewModel extends ViewModel {
                         mMessage.setValue("Error updating setting: " + e.getMessage()));
     }
 
+    private void publishMembersList() {
+        List<User> ordered = new ArrayList<>();
+        for (String uid : currentMemberUids) {
+            User u = memberUsersMap.get(uid);
+            if (u != null) {
+                ordered.add(u);
+            }
+        }
+        mMembers.setValue(ordered);
+    }
+
+    private void detachMemberListeners() {
+        for (ListenerRegistration reg : memberListeners.values()) {
+            if (reg != null) {
+                reg.remove();
+            }
+        }
+        memberListeners.clear();
+    }
+
     private void detachListeners() {
         if (groupListener != null) {
             groupListener.remove();
@@ -261,16 +329,13 @@ public class GroupViewModel extends ViewModel {
             userCalendarListener.remove();
             userCalendarListener = null;
         }
+        detachMemberListeners();
     }
 
     @Override
     protected void onCleared() {
         super.onCleared();
-        if (groupListener != null) {
-            groupListener.remove();
-        }
-        if (userCalendarListener != null) {
-            userCalendarListener.remove();
-        }
+        detachListeners();
     }
+
 }

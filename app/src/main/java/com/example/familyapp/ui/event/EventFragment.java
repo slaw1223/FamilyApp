@@ -69,6 +69,21 @@ public class EventFragment extends Fragment {
                 NavHostFragment.findNavController(this).popBackStack();
             }
         });
+
+        viewModel.getCreatedByName().observe(getViewLifecycleOwner(), name -> {
+            if (binding != null) {
+                String label = (name != null && !name.trim().isEmpty()) ? name.trim() : "-";
+                binding.textCreatedBy.setText("Created by: " + label);
+            }
+        });
+
+        viewModel.getAssignedToName().observe(getViewLifecycleOwner(), name -> {
+            if (binding != null) {
+                String label = (name != null && !name.trim().isEmpty()) ? name.trim() : "All";
+                binding.textAssignedTo.setText("Assigned to: " + label);
+            }
+        });
+
     }
 
     private void renderEvent(@Nullable Event event) {
