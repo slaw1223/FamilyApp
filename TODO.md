@@ -29,11 +29,11 @@ Todo:
 ===events===
 
 
-
 ===groups===
  
 
-===group===
-
+===group=== 
 
 1. ability to favourite one group. favourited group opens automatically when entering groups fragment. favourited group is always on top of other groups
+  
+2. qr code generation and scanner for group id
