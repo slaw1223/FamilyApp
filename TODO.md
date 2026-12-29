@@ -4,6 +4,7 @@ Todo:
 
 2. notifications for new events (only when assigned to user / not assigned to anyone)
 
+3. adjust DB rules to allow deletion of groups 
 
 ===home===
 
