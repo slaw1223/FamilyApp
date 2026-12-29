@@ -15,6 +15,8 @@ Todo:
 
 4. adjust overlapping events in hour view
 
+5. hide events not assigned to logged in user
+
 ===user===
 
 2. 
