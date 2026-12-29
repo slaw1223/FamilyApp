@@ -20,8 +20,11 @@ Todo:
 
 6. penalties for not completing events in time
 
+7. hints for repeating task names (odk - odkurzanie)
+
 ===user===
 
+1. show password button
 
 ===events===
 
