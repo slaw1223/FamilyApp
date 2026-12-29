@@ -18,9 +18,10 @@ Todo:
 
 5. hide events not assigned to logged in user
 
+6. penalties for not completing events in time
+
 ===user===
 
-2. 
 
 ===events===
 
